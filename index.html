@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eko-koll – vår hushållsbudget</title>
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --card: #ffffff;
+    --ink: #1f2420;
+    --muted: #6b716c;
+    --line: #e4e2da;
+    --green: #2f7d4f;
+    --green-soft: #e3f1e7;
+    --red: #b8433a;
+    --red-soft: #f8e4e1;
+    --blue: #2c5d8a;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 18px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.3px; }
+  h1 span { color: var(--muted); font-weight: 400; font-size: 16px; display: block; letter-spacing: 0; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+
+  .month-nav { display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+  .month-nav button { border: 0; background: transparent; font-size: 18px; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; color: var(--ink); }
+  .month-nav button:hover { background: var(--bg); }
+  .month-nav .label { min-width: 150px; text-align: center; font-weight: 600; text-transform: capitalize; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .grid { display: grid; gap: 16px; }
+  .two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+
+  /* Resultat */
+  .result { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 760px) { .result { grid-template-columns: 1fr; } }
+  .big { padding: 22px; border-radius: var(--radius); }
+  .big.ok { background: var(--green-soft); border: 1px solid #c7e3cf; }
+  .big.bad { background: var(--red-soft); border: 1px solid #efc9c3; }
+  .big .k { font-size: 14px; color: var(--muted); }
+  .big .v { font-size: 38px; font-weight: 700; letter-spacing: -0.8px; margin: 2px 0 6px; }
+  .big.ok .v { color: var(--green); }
+  .big.bad .v { color: var(--red); }
+  .big p { margin: 0; font-size: 15px; }
+  .stat .k { font-size: 14px; color: var(--muted); }
+  .stat .v { font-size: 26px; font-weight: 650; margin-top: 2px; }
+  .stat .s { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  /* Rader */
+  .row { display: grid; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .row.inc { grid-template-columns: minmax(0,1fr) 110px 100px 32px; }
+  .row.exp { display: block; }
+  .exp-main { display: grid; grid-template-columns: minmax(0,1fr) 110px 32px; gap: 8px; align-items: center; }
+  .exp-meta { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; padding-left: 0; margin-top: -2px; }
+  .exp-meta select { width: auto; padding: 3px 6px; font-size: 13px; }
+  .exp-meta .permonth { font-size: 12px; color: var(--muted); flex-basis: 100%; padding-left: 8px; }
+  .exp-meta .permonth:empty { display: none; }
+  .exp-meta .due-lbl { font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .periodic-note { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .periodic-note:empty { display: none; }
+  .billtog { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 999px; cursor: pointer; user-select: none; }
+  .billtog:hover { background: var(--bg); }
+  .billtog input { width: 14px; height: 14px; margin: 0; accent-color: var(--green); cursor: pointer; }
+  .billtog.on { color: var(--green); }
+  .bills-foot { font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .bills-foot p { margin: 0 0 6px; }
+  .periodic-box { background: #fdf3ea; border: 1px solid #f3d9c2; border-radius: 10px; padding: 12px 14px; color: var(--ink); }
+  .periodic-box h3 { font-size: 14px; margin: 0 0 6px; }
+  .periodic-box table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .periodic-box td, .periodic-box th { padding: 4px 4px; text-align: right; border-bottom: 1px solid #f3d9c2; }
+  .periodic-box th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  .periodic-box td:first-child, .periodic-box th:first-child { text-align: left; }
+  .periodic-box tfoot td { border-bottom: 0; font-weight: 700; }
+  .periodic-box p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  @media (max-width: 520px) {
+    .row.inc { grid-template-columns: 1fr 110px 32px; }
+    .row select { grid-column: 1 / 2; grid-row: 2; }
+  }
+  input, select {
+    font: inherit; color: inherit; width: 100%;
+    border: 1px solid transparent; background: transparent;
+    padding: 7px 8px; border-radius: 8px;
+  }
+  input:hover, select:hover { border-color: var(--line); }
+  input:focus, select:focus { outline: none; border-color: var(--blue); background: #fff; }
+  select { color: var(--muted); font-size: 14px; cursor: pointer; }
+  input.amount { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  input.amount:placeholder-shown { font-weight: 400; }
+  .del { border: 0; background: transparent; color: #b5b2a8; font-size: 20px; cursor: pointer; border-radius: 8px; height: 32px; }
+  .del:hover { color: var(--red); background: var(--red-soft); }
+  .add { margin-top: 12px; border: 1px dashed #c9c6bb; background: transparent; width: 100%; padding: 10px; border-radius: 10px; font: inherit; color: var(--muted); cursor: pointer; }
+  .add:hover { border-color: var(--blue); color: var(--blue); }
+  .total { display: flex; justify-content: space-between; padding-top: 12px; font-weight: 700; }
+
+  /* Staplar */
+  .bars { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 110px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar-track { background: var(--bg); border-radius: 6px; height: 14px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; }
+  .bar-row .amt { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-row .amt small { color: var(--muted); }
+
+  .history { display: flex; align-items: flex-end; gap: 8px; height: 170px; padding-top: 10px; }
+  .hcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; cursor: pointer; min-width: 0; }
+  .hbar { width: 100%; max-width: 46px; border-radius: 6px 6px 2px 2px; background: var(--green); min-height: 3px; }
+  .hbar.neg { background: var(--red); }
+  .hcol.active .hbar { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .hcol .lbl { font-size: 12px; color: var(--muted); text-transform: capitalize; }
+  .hcol .val { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .empty { text-align: center; padding: 40px 20px; }
+  .empty h2 { margin-bottom: 8px; }
+  .btn { font: inherit; border: 0; border-radius: 10px; padding: 11px 18px; cursor: pointer; font-weight: 600; }
+  .btn.primary { background: var(--green); color: #fff; }
+  .btn.primary:hover { background: #276b43; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+  .btn.ghost:hover { background: var(--bg); }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+  footer { margin-top: 28px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  footer .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  footer .btn { font-size: 13px; padding: 8px 12px; font-weight: 500; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 12px; flex-wrap: wrap; }
+  .btn.small { font-size: 14px; padding: 7px 12px; font-weight: 500; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(20,24,20,.45); display: flex; align-items: flex-start; justify-content: center; padding: 4vh 12px; z-index: 50; overflow-y: auto; }
+  .modal-bg[hidden] { display: none; }
+  .modal { background: var(--card); border-radius: var(--radius); padding: 22px; width: 100%; max-width: 860px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .modal .mhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .modal .x { border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--muted); padding: 4px 8px; border-radius: 8px; }
+  .modal .x:hover { background: var(--bg); }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 22px; text-align: center; margin: 10px 0; }
+  .drop.over { border-color: var(--green); background: var(--green-soft); }
+  .imp-help { font-size: 14px; margin: 8px 0; }
+  .imp-help summary, .imp-map summary { cursor: pointer; color: var(--blue); }
+  .imp-help ol { margin: 8px 0; padding-left: 20px; }
+  .imp-help p { margin: 4px 0; color: var(--muted); }
+  .modal textarea { width: 100%; min-height: 90px; font: 13px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .imp-err { color: var(--red); font-size: 14px; margin-right: auto; }
+  .imp-sum p { margin: 3px 0; font-size: 14px; }
+  .imp-map { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .imp-map summary b { color: var(--ink); font-weight: 600; }
+  .imp-map-row { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .imp-map-row label { display: flex; align-items: center; gap: 6px; }
+  .imp-map-row select { width: auto; border-color: var(--line); background: #fff; font-size: 13px; padding: 4px 6px; }
+  .imp-map-row input[type=checkbox] { width: auto; }
+  .imp-list { max-height: 50vh; overflow-y: auto; border-top: 1px solid var(--line); margin-top: 10px; }
+  .imp-row { display: grid; grid-template-columns: 24px 52px minmax(0,1fr) 170px 96px; gap: 8px; align-items: center; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .imp-row input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
+  .imp-row.off .d, .imp-row.off .n, .imp-row.off .a { opacity: .5; }
+  .imp-row .d { color: var(--muted); font-size: 13px; }
+  .imp-row .n small { display: block; font-size: 12px; color: var(--muted); }
+  .imp-row .a { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .imp-row select { border-color: var(--line); background: #fff; font-size: 13px; padding: 4px 6px; }
+  @media (max-width: 640px) { .imp-row { grid-template-columns: 24px minmax(0,1fr) 86px; } .imp-row .d { display: none; } .imp-row select { grid-column: 2 / 4; } }
+  .imp-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 14px; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
+  .backup-info { width: 100%; text-align: right; font-size: 12px; }
+  .backup-banner { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; background: #fdf3dc; border: 1px solid #ecd9a6; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px; }
+  .backup-banner[hidden] { display: none; }
+  .backup-banner p { margin: 0; flex: 1 1 320px; font-size: 15px; }
+  .backup-banner .bb-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .backup-banner .btn { font-size: 14px; padding: 8px 14px; }
+  .names { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .names input { width: 120px; border-color: var(--line); background: #fff; font-size: 14px; padding: 5px 8px; }
+  .section { margin-top: 16px; }
+
+  /* Flikar */
+  .tabs { display: flex; gap: 6px; margin: 4px 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 5px; width: fit-content; max-width: 100%; overflow-x: auto; }
+  .tab { font: inherit; border: 0; background: transparent; padding: 9px 16px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .tab:hover { color: var(--ink); }
+  .tab.active { background: var(--ink); color: #fff; }
+
+  /* Faktiskt */
+  .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 760px) { .stats3 { grid-template-columns: 1fr; } }
+  .bill { display: grid; grid-template-columns: 28px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .bill input { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; }
+  .bill .bn small { display: block; color: var(--muted); font-size: 12px; }
+  .bill .ba { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .bill.paid .bn, .bill.paid .ba { color: var(--muted); text-decoration: line-through; }
+  .txform { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr) 100px 130px auto; gap: 8px; margin-bottom: 12px; }
+  @media (max-width: 760px) { .txform { grid-template-columns: 1fr 1fr; } }
+  .txform input, .txform select { border-color: var(--line); background: #fff; color: var(--ink); font-size: 15px; }
+  .txform .btn { padding: 8px 14px; }
+  .tx { display: grid; grid-template-columns: 56px minmax(0,1fr) auto 32px; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .tx .d { color: var(--muted); font-size: 13px; }
+  .tx .n small { display: inline-block; font-size: 12px; color: var(--muted); margin-left: 6px; }
+  .tx .a { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+  .cmp { display: grid; grid-template-columns: 130px 1fr 150px; gap: 10px; align-items: center; font-size: 14px; padding: 5px 0; }
+  .cmp .bar-track { position: relative; }
+  .cmp .amt { text-align: right; font-variant-numeric: tabular-nums; }
+  .cmp .amt small { display: block; color: var(--muted); }
+  .cmp .amt small.over { color: var(--red); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .hbar.plan { background: #a9d3b5; }
+
+  /* Året */
+  .chart-wrap { position: relative; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .axis { font-size: 11px; fill: var(--muted); }
+  .chart-wrap .grid-line { stroke: var(--line); stroke-width: 1; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover { fill: rgba(31,36,32,0.04); }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.5; padding: 8px 11px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -100%); margin-top: -8px; z-index: 5; display: none; }
+  .tip b { font-variant-numeric: tabular-nums; }
+  .tip .muted { color: #b9bdb9; }
+  .insight { font-size: 16px; margin: 0 0 16px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+  table.year { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.year th { text-align: right; font-weight: 600; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  table.year th:first-child, table.year td:first-child { text-align: left; }
+  table.year td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  table.year td.neg { color: var(--red); }
+  table.year tr.cur td { background: var(--bg); }
+  table.year .tag { font-size: 11px; color: var(--muted); margin-left: 6px; }
+  .table-scroll { overflow-x: auto; }
+  .list-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .list-row small { color: var(--muted); display: block; font-size: 12px; }
+  .list-row .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Sparmål */
+  .goals-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .alloc { font-size: 14px; padding: 10px 14px; border-radius: 10px; background: var(--bg); margin: 4px 0 16px; }
+  .alloc.over { background: var(--red-soft); color: var(--red); }
+  .alloc b { font-variant-numeric: tabular-nums; }
+  .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .goal { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .goal-top { display: grid; grid-template-columns: 44px 1fr 32px; gap: 6px; align-items: center; }
+  .goal-top .emoji { font-size: 22px; text-align: center; padding: 4px; }
+  .goal-top .gname { font-weight: 650; font-size: 17px; }
+  .gfields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px 10px; }
+  .gfields label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; }
+  .gfields input { min-width: 0; border-color: var(--line); background: #fff; padding: 6px 8px; font-size: 15px; }
+  .gfields input.amount { text-align: right; }
+  .gprogress { background: var(--bg); border-radius: 999px; height: 12px; overflow: hidden; margin-top: 4px; }
+  .gprogress div { height: 100%; background: var(--green); border-radius: 999px; transition: width .2s; }
+  .gpct { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gstatus { font-size: 14px; min-height: 20px; }
+  .gstatus.warn { color: var(--red); }
+  .gstatus.good { color: var(--green); }
+  .deposit { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px; cursor: pointer; color: var(--green); font-weight: 600; }
+  .deposit:hover { background: var(--green-soft); border-color: #c7e3cf; }
+  .deposit[disabled] { color: var(--muted); cursor: default; background: transparent; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .chips span { font-size: 14px; color: var(--muted); }
+  .chip { font: inherit; font-size: 14px; border: 1px dashed #c9c6bb; background: transparent; border-radius: 999px; padding: 7px 14px; cursor: pointer; color: var(--ink); }
+  .chip:hover { border-color: var(--blue); color: var(--blue); background: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Eko-koll <span>Vår hushållsbudget – hur mycket kan vi spara?</span></h1>
+    <div class="month-nav">
+      <button id="prev" title="Föregående månad">‹</button>
+      <div class="label" id="monthLabel"></div>
+      <button id="next" title="Nästa månad">›</button>
+    </div>
+  </header>
+
+  <div class="backup-banner" id="backupBanner" role="status" hidden></div>
+  <div id="app"></div>
+
+  <footer>
+    <div class="names">
+      Namn:
+      <input id="nameA" aria-label="Namn person 1">
+      <input id="nameB" aria-label="Namn person 2">
+    </div>
+    <div class="btns">
+      <button class="btn ghost" id="exportBtn" title="Spara all data som en fil, t.ex. för backup eller för att flytta till en annan dator">Spara säkerhetskopia</button>
+      <button class="btn ghost" id="importBtn" title="Läs in en tidigare sparad säkerhetskopia">Öppna säkerhetskopia</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="backup-info" id="backupInfo"></div>
+  </footer>
+</div>
+<div class="modal-bg" id="impModal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitle"></div></div>
+
+<script>
+(function () {
+  const STORAGE_KEY = "eko-koll-v1";
+
+  const CATEGORIES = [
+    { id: "boende",    name: "Boende",              color: "#2c5d8a" },
+    { id: "mat",       name: "Mat & hushåll",       color: "#2f7d4f" },
+    { id: "transport", name: "Transport",           color: "#c07a2c" },
+    { id: "forsakr",   name: "Försäkringar",        color: "#6b5aa6" },
+    { id: "abonn",     name: "Abonnemang",          color: "#3a8f8f" },
+    { id: "lan",       name: "Lån & krediter",      color: "#a64b6b" },
+    { id: "barn",      name: "Barn",                color: "#d0a32a" },
+    { id: "noje",      name: "Nöje & restaurang",   color: "#d0603a" },
+    { id: "fick",      name: "Fickpengar",          color: "#b04fb0" },
+    { id: "halsa",     name: "Hälsa & kläder",      color: "#7a9a3a" },
+    { id: "ovrigt",    name: "Övrigt",              color: "#8a8a80" },
+  ];
+  const catById = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+  // Förslag när man börjar från noll – bara namn, beloppen fyller man i själv.
+  const STARTER = {
+    incomes: [
+      { name: "Lön", who: "a" },
+      { name: "Lön", who: "b" },
+    ],
+    expenses: [
+      { name: "Hyra / avgift / bolån", cat: "boende" },
+      { name: "El & värme", cat: "boende" },
+      { name: "Mat & hushållsartiklar", cat: "mat" },
+      { name: "Bil, bensin eller SL-kort", cat: "transport" },
+      { name: "Hem- och bilförsäkring", cat: "forsakr" },
+      { name: "Mobil & internet", cat: "abonn" },
+      { name: "Streamingtjänster", cat: "abonn" },
+      { name: "Restaurang & nöje", cat: "noje" },
+      { name: "Kläder & frisör", cat: "halsa" },
+    ],
+  };
+
+  const MONTHS = ["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
+  const MONTHS_SHORT = ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+
+  // ---------- Data ----------
+  let state = load();
+  let current = monthKey(new Date());
+  let tab = "budget";
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && s.months) { s.goals = s.goals || []; return s; }
+      }
+    } catch (e) { /* ignorera */ }
+    return { names: { a: "Person 1", b: "Person 2" }, months: {}, goals: [] };
+  }
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      if (!save.warned) {
+        save.warned = true;
+        alert("Webbläsaren tillåter inte att data sparas här. Använd \"Spara säkerhetskopia\" innan du stänger.");
+      }
+    }
+  }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+
+  function monthKey(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+  function shiftMonth(key, delta) {
+    const [y, m] = key.split("-").map(Number);
+    return monthKey(new Date(y, m - 1 + delta, 1));
+  }
+  function monthName(key, short) {
+    const [y, m] = key.split("-").map(Number);
+    return short ? MONTHS_SHORT[m - 1] + " " + String(y).slice(2) : MONTHS[m - 1] + " " + y;
+  }
+  function latestMonthBefore(key) {
+    const keys = Object.keys(state.months).filter(k => k < key).sort();
+    return keys.length ? keys[keys.length - 1] : null;
+  }
+
+  function parseAmount(str) {
+    if (str == null) return 0;
+    let clean = String(str).replace(/\s/g, "").replace(/kr\.?/i, "").replace(/:-$/, "");
+    // "12.500" eller "1.250.000" = punkt som tusentalsavgränsare
+    if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(clean)) clean = clean.replace(/\./g, "");
+    clean = clean.replace(",", ".");
+    const n = parseFloat(clean);
+    return isFinite(n) ? n : 0;
+  }
+  const nf = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 0 });
+  function kr(n) { return nf.format(Math.round(n)) + " kr"; }
+  const nfInput = new Intl.NumberFormat("sv-SE", { maximumFractionDigits: 2 });
+  function plainNum(n) { return n ? nfInput.format(n) : ""; }
+
+  function whoName(w) {
+    if (w === "a") return state.names.a || "Person 1";
+    if (w === "b") return state.names.b || "Person 2";
+    return "Gemensamt";
+  }
+
+  // Hur ofta en utgift betalas. every = antal månader mellan betalningarna.
+  const FREQS = [
+    { every: 1,  name: "Varje månad" },
+    { every: 2,  name: "Varannan månad" },
+    { every: 3,  name: "Var 3:e månad" },
+    { every: 4,  name: "Var 4:e månad" },
+    { every: 6,  name: "Varje halvår" },
+    { every: 12, name: "En gång per år" },
+  ];
+  // Kategorier som räknas som fasta räkningar (bockas av i fliken "Faktiskt")
+  const BILL_CATS = ["boende", "forsakr", "abonn", "lan"];
+
+  function every(r) { return r.every > 1 ? r.every : 1; }
+  // Är utgiften en räkning som ska bockas av? Ni väljer själva med kryssrutan "Räkning";
+  // har ni inte valt gissar vi utifrån kategori och hur ofta den betalas.
+  function isBill(r) { return typeof r.bill === "boolean" ? r.bill : (BILL_CATS.includes(r.cat) || every(r) > 1); }
+  // Månadskostnad: en kvartalsfaktura på 1 200 kr = 400 kr/mån att lägga undan
+  function perMonth(r) { return (r.amount || 0) / every(r); }
+  function monthNum(key) { return Number(key.split("-")[1]); }
+  function isDue(r, key) {
+    const e = every(r);
+    if (e === 1) return true;
+    const start = r.start || 1;
+    return (((monthNum(key) - start) % e) + e) % e === 0;
+  }
+  function dueMonthsText(r) {
+    const e = every(r), start = r.start || 1, out = [];
+    for (let m = start; out.length < 12 / e; m += e) out.push(MONTHS_SHORT[(m - 1) % 12]);
+    return out.join(", ");
+  }
+
+  function totals(month) {
+    const inc = month.incomes.reduce((s, r) => s + (r.amount || 0), 0);
+    const exp = month.expenses.reduce((s, r) => s + perMonth(r), 0);
+    return { inc, exp, left: inc - exp };
+  }
+  function txList(month) { return month.transactions || (month.transactions = []); }
+  function todayIn(key) {
+    const now = new Date();
+    if (monthKey(now) === key) return key + "-" + String(now.getDate()).padStart(2, "0");
+    return key + "-01";
+  }
+
+  // ---------- Rendering ----------
+  const app = document.getElementById("app");
+
+  function render() {
+    document.getElementById("monthLabel").textContent = monthName(current);
+    document.getElementById("nameA").value = state.names.a;
+    document.getElementById("nameB").value = state.names.b;
+    renderBackup();
+
+    const month = state.months[current];
+    if (!month) return renderEmpty();
+
+    app.innerHTML = `
+      <div class="result" id="result"></div>
+      <div class="tabs">
+        <button class="tab ${tab === "budget" ? "active" : ""}" data-tab="budget">📋 Budget</button>
+        <button class="tab ${tab === "actual" ? "active" : ""}" data-tab="actual">📒 Faktiskt</button>
+        <button class="tab ${tab === "goals" ? "active" : ""}" data-tab="goals">🎯 Sparmål</button>
+        <button class="tab ${tab === "year" ? "active" : ""}" data-tab="year">📅 Året</button>
+      </div>
+      <div data-pane="budget" ${tab !== "budget" ? "hidden" : ""}>
+      <div class="grid two">
+        <div class="card">
+          <h2>💰 Det som kommer in</h2>
+          <p class="hint">Lön efter skatt (det som faktiskt hamnar på kontot), barnbidrag, m.m.</p>
+          <div id="incomes"></div>
+          <button class="add" data-add="income">+ Lägg till inkomst</button>
+          <div class="total"><span>Summa inkomster</span><span id="incTotal"></span></div>
+        </div>
+        <div class="card">
+          <h2>🧾 Det som går ut</h2>
+          <p class="hint">Allt ni betalar en vanlig månad. Lämna tomt om något inte gäller er.</p>
+          <div id="expenses"></div>
+          <button class="add" data-add="expense">+ Lägg till utgift</button>
+          <div class="total"><span>Summa utgifter per månad</span><span id="expTotal"></span></div>
+          <div class="periodic-note" id="periodicNote"></div>
+        </div>
+      </div>
+      <div class="grid two section">
+        <div class="card">
+          <h2>Vart går pengarna?</h2>
+          <p class="hint">Utgifterna per månad, sorterade efter kategori.</p>
+          <div class="bars" id="catBars"></div>
+        </div>
+        <div class="card">
+          <h2>Sparande månad för månad</h2>
+          <p class="hint">Klicka på en stapel för att gå till den månaden.</p>
+          <div id="history"></div>
+        </div>
+      </div>
+      </div>
+
+      <div data-pane="actual" ${tab !== "actual" ? "hidden" : ""}>
+        <div class="stats3" id="actualStats"></div>
+        <div class="grid two">
+          <div class="card">
+            <h2>✅ Räkningar att betala i ${MONTHS[monthNum(current) - 1]}</h2>
+            <p class="hint">Bocka av när de är betalda. Fakturor som bara kommer vissa månader visas när det är dags.</p>
+            <div id="bills"></div>
+          </div>
+          <div class="card">
+            <h2>Budget mot verklighet</h2>
+            <p class="hint">Hur mycket ni har lagt per kategori jämfört med vad ni planerat för den här månaden.</p>
+            <div id="compare"></div>
+          </div>
+        </div>
+        <div class="card section">
+          <div class="card-head">
+            <h2>🛒 Köp och utgifter</h2>
+            <button class="btn ghost small" id="importTxBtn">📥 Importera kontoutdrag</button>
+          </div>
+          <p class="hint">Skriv in det ni handlar – mat, bensin, restaurang – eller läs in kontoutdraget från banken så kommer alla köp med på en gång.</p>
+          <form class="txform" id="txForm" autocomplete="off">
+            <input name="name" list="budgetNames" placeholder="Vad? (t.ex. ICA)" required>
+            <select name="cat">${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === "mat" ? "selected" : ""}>${c.name}</option>`).join("")}</select>
+            <input name="amount" inputmode="decimal" placeholder="Belopp" required>
+            <input name="date" type="date" value="${todayIn(current)}" min="${current}-01" max="${current}-${String(new Date(...current.split("-").map(Number), 0).getDate()).padStart(2, "0")}" title="Datum (inom ${monthName(current)}). Köp i andra månader läggs in under den månaden.">
+            <button class="btn primary" type="submit">Lägg till</button>
+          </form>
+          <datalist id="budgetNames">${month.expenses.filter(r => r.name).map(r => `<option value="${esc(r.name)}">`).join("")}</datalist>
+          <div id="txs"></div>
+        </div>
+      </div>
+
+      <div data-pane="goals" ${tab !== "goals" ? "hidden" : ""}>
+      <div class="card">
+        <div class="goals-head">
+          <div>
+            <h2>🎯 Sparmål</h2>
+            <p class="hint">Vad sparar ni till? Bestäm hur mycket ni lägger undan varje månad, så räknar vi ut när ni är framme.</p>
+          </div>
+        </div>
+        <div id="alloc"></div>
+        <div class="goals" id="goals"></div>
+        <div class="chips">
+          <span>Lägg till:</span>
+          <button class="chip" data-goal="resa">✈️ Resa</button>
+          <button class="chip" data-goal="bolan">🏠 Kontantinsats bolån</button>
+          <button class="chip" data-goal="amort">🏦 Extra amortering</button>
+          <button class="chip" data-goal="buffert">🛟 Buffert</button>
+          <button class="chip" data-goal="bil">🚗 Bil</button>
+          <button class="chip" data-goal="annat">➕ Eget mål</button>
+        </div>
+      </div>
+      </div>
+
+      <div data-pane="year" ${tab !== "year" ? "hidden" : ""}>
+        <p class="insight" id="yearInsight"></p>
+        <div class="stats3" id="yearStats"></div>
+        <div class="card">
+          <h2>Inkomster och utgifter per månad</h2>
+          <p class="hint">${capital(monthName(current))} och 11 månader framåt. Fakturor som inte kommer varje månad visas i den månad de ska betalas. Håll musen över en stapel för detaljer.</p>
+          <div class="chart-wrap" id="yearBars"></div>
+          <div class="legend">
+            <span><i style="background:#257de0"></i>Utgifter varje månad</span>
+            <span><i style="background:#f47230"></i>Extra fakturor (kvartal, halvår, år)</span>
+            <span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>Inkomster</span>
+          </div>
+        </div>
+        <div class="card section">
+          <h2>Så växer sparandet</h2>
+          <p class="hint">Hur mycket ni har sparat ihop totalt, räknat från början av ${monthName(current)}.</p>
+          <div class="chart-wrap" id="yearCum"></div>
+        </div>
+        <div class="grid two section">
+          <div class="card">
+            <h2>Månader med extra fakturor</h2>
+            <p class="hint">Bra att veta i förväg – då blir det mindre över just de månaderna.</p>
+            <div id="yearBills"></div>
+          </div>
+          <div class="card">
+            <h2>Sparmålen om ett år</h2>
+            <p class="hint">Om ni fortsätter spara lika mycket varje månad.</p>
+            <div id="yearGoals"></div>
+          </div>
+        </div>
+        <div class="card section">
+          <h2>Månad för månad</h2>
+          <p class="hint">"Utfall" = avslutad månad med inlagda köp. "Prognos" = beräknat från budgeten.</p>
+          <div class="table-scroll" id="yearTable"></div>
+        </div>
+      </div>
+    `;
+
+    renderRows();
+    renderSummary();
+    renderGoals();
+    renderActual();
+
+    app.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => {
+      tab = btn.dataset.tab;
+      app.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
+      app.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== tab);
+    }));
+
+    document.getElementById("importTxBtn").onclick = openImport;
+    const form = document.getElementById("txForm");
+    form.name.addEventListener("change", () => {
+      const match = month.expenses.find(r => r.name && r.name.toLowerCase() === form.name.value.trim().toLowerCase());
+      if (match) {
+        form.cat.value = match.cat;
+        if (!form.amount.value && every(match) === 1 && isBill(match)) form.amount.value = plainNum(match.amount);
+      }
+    });
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const amount = parseAmount(form.amount.value);
+      if (!amount) { form.amount.focus(); return; }
+      const date = form.date.value && form.date.value.startsWith(current) ? form.date.value : todayIn(current);
+      txList(month).push({ id: uid(), date, name: form.name.value.trim(), cat: form.cat.value, amount });
+      save();
+      form.name.value = ""; form.amount.value = "";
+      renderActual(); renderHistory(); renderYear();
+      form.name.focus();
+    });
+
+    app.querySelectorAll("[data-goal]").forEach(btn => btn.addEventListener("click", () => addGoal(btn.dataset.goal)));
+
+    app.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", () => {
+      if (btn.dataset.add === "income") month.incomes.push({ id: uid(), name: "", who: "a", amount: 0 });
+      else month.expenses.push({ id: uid(), name: "", cat: "ovrigt", amount: 0, every: 1, start: monthNum(current) });
+      save();
+      renderRows();
+      renderSummary();
+      const list = document.getElementById(btn.dataset.add === "income" ? "incomes" : "expenses");
+      const inputs = list.querySelectorAll("input.name");
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }));
+  }
+
+  function renderRows() {
+    const month = state.months[current];
+    const incEl = document.getElementById("incomes");
+    const expEl = document.getElementById("expenses");
+
+    incEl.innerHTML = month.incomes.map(r => `
+      <div class="row inc" data-id="${r.id}" data-type="incomes">
+        <input class="name" value="${esc(r.name)}" placeholder="T.ex. Lön">
+        <select class="who">
+          <option value="a" ${r.who === "a" ? "selected" : ""}>${esc(whoName("a"))}</option>
+          <option value="b" ${r.who === "b" ? "selected" : ""}>${esc(whoName("b"))}</option>
+          <option value="both" ${r.who === "both" ? "selected" : ""}>Gemensamt</option>
+        </select>
+        <input class="amount" inputmode="decimal" value="${plainNum(r.amount)}" placeholder="0 kr">
+        <button class="del" title="Ta bort">×</button>
+      </div>`).join("") || `<p class="hint">Inga inkomster ännu.</p>`;
+
+    expEl.innerHTML = month.expenses.map(r => `
+      <div class="row exp" data-id="${r.id}" data-type="expenses">
+        <div class="exp-main">
+          <input class="name" value="${esc(r.name)}" placeholder="T.ex. Gym">
+          <input class="amount" inputmode="decimal" value="${plainNum(r.amount)}" placeholder="0 kr">
+          <button class="del" title="Ta bort">×</button>
+        </div>
+        <div class="exp-meta">
+          <select class="cat" title="Kategori">
+            ${CATEGORIES.map(c => `<option value="${c.id}" ${r.cat === c.id ? "selected" : ""}>${c.name}</option>`).join("")}
+          </select>
+          <select class="freq" title="Hur ofta betalas den?">
+            ${FREQS.map(f => `<option value="${f.every}" ${every(r) === f.every ? "selected" : ""}>${f.name}</option>`).join("")}
+          </select>
+          ${every(r) > 1 ? `
+            <span class="due-lbl">första gången i</span>
+            <select class="start" title="Vilken månad kommer fakturan? (${dueMonthsText(r)})">
+              ${MONTHS.map((m, i) => `<option value="${i + 1}" ${(r.start || 1) === i + 1 ? "selected" : ""}>${m}</option>`).join("")}
+            </select>` : ""}
+          <label class="billtog ${isBill(r) ? "on" : ""}" title="Bocka i om det är en räkning ni betalar varje gång den kommer (t.ex. hyra, förskola, lån). Den dyker då upp i checklistan under fliken Faktiskt. Bocka ur för rörliga utgifter som mat och nöje, som ni loggar som köp."><input type="checkbox" class="billcb" ${isBill(r) ? "checked" : ""}>Räkning</label>
+          <span class="permonth">${permonthText(r)}</span>
+        </div>
+      </div>`).join("") || `<p class="hint">Inga utgifter ännu.</p>`;
+  }
+
+  function permonthText(r) {
+    if (every(r) === 1 || !r.amount) return "";
+    return `= ${kr(perMonth(r))}/mån · betalas ${dueMonthsText(r)}`;
+  }
+
+  function renderSummary() {
+    const month = state.months[current];
+    const t = totals(month);
+    document.getElementById("incTotal").textContent = kr(t.inc);
+    document.getElementById("expTotal").textContent = kr(t.exp);
+    const periodic = month.expenses.filter(r => every(r) > 1 && r.amount);
+    const pSum = periodic.reduce((s, r) => s + perMonth(r), 0);
+    const ySum = periodic.reduce((s, r) => s + r.amount * (12 / every(r)), 0);
+    document.getElementById("periodicNote").innerHTML = periodic.length
+      ? `<div class="periodic-box">
+          <h3>Fakturor som inte kommer varje månad</h3>
+          <table>
+            <thead><tr><th>Faktura</th><th>Belopp</th><th>Hur ofta</th><th>Per år</th><th>Per månad</th></tr></thead>
+            <tbody>${periodic.map(r => `<tr>
+              <td>${esc(r.name || catById[r.cat].name)}</td>
+              <td>${kr(r.amount)}</td>
+              <td>${12 / every(r)} ggr/år</td>
+              <td>${kr(r.amount * 12 / every(r))}</td>
+              <td>${kr(perMonth(r))}</td>
+            </tr>`).join("")}</tbody>
+            <tfoot><tr><td>Summa</td><td></td><td></td><td>${kr(ySum)}</td><td>${kr(pSum)}</td></tr></tfoot>
+          </table>
+          <p>Fakturorna kostar totalt <b>${kr(ySum)} per år</b>. Lägg undan <b>${kr(pSum)} varje månad</b> (${kr(ySum)} ÷ 12), så finns pengarna när fakturorna kommer. Det är den summan som räknas in i "Summa utgifter per månad".</p>
+        </div>`
+      : "";
+
+    const rate = t.inc > 0 ? Math.round((t.left / t.inc) * 100) : 0;
+    const ok = t.left >= 0;
+    let message;
+    if (t.inc === 0 && t.exp === 0) {
+      message = "Fyll i era inkomster och utgifter så räknar vi ut hur mycket ni kan spara.";
+    } else if (ok) {
+      message = `Det blir <b>${kr(t.left * 12)}</b> på ett år om varje månad ser ut så här.`;
+    } else {
+      message = `Utgifterna är <b>${kr(-t.left)}</b> högre än inkomsterna. Titta på de största posterna till höger för att hitta något att dra ner på.`;
+    }
+
+    const byPerson = { a: 0, b: 0, both: 0 };
+    month.incomes.forEach(r => byPerson[r.who] = (byPerson[r.who] || 0) + (r.amount || 0));
+    const incSub = [
+      byPerson.a ? `${esc(whoName("a"))}: ${kr(byPerson.a)}` : "",
+      byPerson.b ? `${esc(whoName("b"))}: ${kr(byPerson.b)}` : "",
+      byPerson.both ? `Gemensamt: ${kr(byPerson.both)}` : "",
+    ].filter(Boolean).join(" · ");
+
+    document.getElementById("result").innerHTML = `
+      <div class="big ${ok ? "ok" : "bad"}">
+        <div class="k">${ok ? "Kvar att spara varje månad" : "Det går back varje månad"}</div>
+        <div class="v">${kr(t.left)}</div>
+        <p>${message}</p>
+        ${goalLine(t)}
+      </div>
+      <div class="card stat">
+        <div class="k">Inkomster</div>
+        <div class="v">${kr(t.inc)}</div>
+        <div class="s">${incSub || "&nbsp;"}</div>
+      </div>
+      <div class="card stat">
+        <div class="k">Sparkvot</div>
+        <div class="v">${t.inc > 0 ? rate + " %" : "–"}</div>
+        <div class="s">Andel av inkomsten som blir över. ${rateComment(rate, t.inc)}</div>
+      </div>
+    `;
+
+    renderCategories(month, t);
+    renderHistory();
+    renderAlloc();
+    renderYear();
+  }
+
+  function rateComment(rate, inc) {
+    if (!inc) return "";
+    if (rate < 0) return "";
+    if (rate < 5) return "Lite marginal – bra att ha koll.";
+    if (rate < 15) return "Ett stabilt läge.";
+    return "Starkt! 👏";
+  }
+
+  function renderCategories(month, t) {
+    const sums = {};
+    month.expenses.forEach(r => { if (r.amount) sums[r.cat] = (sums[r.cat] || 0) + perMonth(r); });
+    const list = Object.entries(sums).sort((a, b) => b[1] - a[1]);
+    const max = list.length ? list[0][1] : 0;
+    const el = document.getElementById("catBars");
+    if (!list.length) { el.innerHTML = `<p class="hint">Fyll i några utgifter så visas de här.</p>`; return; }
+    el.innerHTML = list.map(([cat, sum]) => {
+      const c = catById[cat] || catById.ovrigt;
+      const pct = t.inc > 0 ? Math.round(sum / t.inc * 100) : null;
+      return `
+        <div class="bar-row">
+          <div>${c.name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(sum / max * 100).toFixed(1)}%;background:${c.color}"></div></div>
+          <div class="amt">${kr(sum)}${pct !== null ? `<br><small>${pct} % av inkomsten</small>` : ""}</div>
+        </div>`;
+    }).join("");
+  }
+
+  function renderHistory() {
+    const keys = Object.keys(state.months).sort().slice(-12);
+    const el = document.getElementById("history");
+    if (keys.length < 2) {
+      el.innerHTML = `<p class="hint">När ni har fyllt i fler månader ser ni här hur sparandet utvecklas över tid. Gå till nästa månad med pilen uppe till höger.</p>`;
+      return;
+    }
+    // Avslutade månader med inlagda köp visar faktiskt sparande, övriga visar planerat
+    const now = realMonthKey();
+    const data = keys.map(k => {
+      const m = state.months[k];
+      const txs = m.transactions || [];
+      if (k < now && txs.length) {
+        const spent = txs.reduce((s, x) => s + x.amount, 0);
+        return { v: totals(m).inc - spent, actual: true };
+      }
+      return { v: totals(m).left, actual: false };
+    });
+    const max = Math.max(1, ...data.map(d => Math.abs(d.v)));
+    el.innerHTML = `<div class="history">${keys.map((k, i) => {
+      const { v, actual } = data[i];
+      const h = Math.max(2, Math.abs(v) / max * 120);
+      return `<div class="hcol ${k === current ? "active" : ""}" data-month="${k}" title="${monthName(k)}: ${kr(v)} (${actual ? "faktiskt" : "planerat"})">
+        <div class="val">${nf.format(Math.round(v / 1000))}k</div>
+        <div class="hbar ${v < 0 ? "neg" : actual ? "" : "plan"}" style="height:${h}px"></div>
+        <div class="lbl">${monthName(k, true)}</div>
+      </div>`;
+    }).join("")}</div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Faktiskt sparat</span><span><i style="background:#a9d3b5"></i>Planerat</span></div>`;
+    el.querySelectorAll(".hcol").forEach(col => col.addEventListener("click", () => {
+      current = col.dataset.month; render();
+    }));
+  }
+
+  // ---------- Året ----------
+  // Bygger 12 månader framåt från vald månad. Månader som inte är ifyllda
+  // använder senaste ifyllda budget (samma som "kopiera från förra månaden").
+  function yearData() {
+    const now = realMonthKey();
+    const rows = [];
+    let cum = 0;
+    for (let i = 0; i < 12; i++) {
+      const k = shiftMonth(current, i);
+      const src = state.months[k] || state.months[latestMonthBefore(k)];
+      if (!src) continue;
+      const inc = totals(src).inc;
+      let regular = 0, extra = 0;
+      const extraItems = [];
+      src.expenses.forEach(r => {
+        if (!r.amount) return;
+        if (every(r) === 1) regular += r.amount;
+        else if (isDue(r, k)) { extra += r.amount; extraItems.push(r); }
+      });
+      let mode = k === now ? "Denna månad" : k < now ? "Budget" : "Prognos";
+      const m = state.months[k];
+      if (k < now && m && m.transactions && m.transactions.length) {
+        const extraIds = new Set(m.expenses.filter(r => every(r) > 1).map(r => r.id));
+        const spent = m.transactions.reduce((s, x) => s + x.amount, 0);
+        extra = m.transactions.filter(x => x.billId && extraIds.has(x.billId)).reduce((s, x) => s + x.amount, 0);
+        regular = spent - extra;
+        mode = "Utfall";
+      }
+      const net = inc - regular - extra;
+      cum += net;
+      rows.push({ k, inc, regular, extra, extraItems, exp: regular + extra, net, cum, mode });
+    }
+    return rows;
+  }
+
+  function niceMax(v) {
+    if (v <= 0) return 1000;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  function shortKr(v) {
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toLocaleString("sv-SE", { maximumFractionDigits: 1 }) + " mn";
+    if (a >= 1000) return nf.format(Math.round(v / 1000)) + "k";
+    return nf.format(v);
+  }
+
+  function attachTip(wrap, html) {
+    let tip = wrap.querySelector(".tip");
+    if (!tip) { tip = document.createElement("div"); tip.className = "tip"; wrap.appendChild(tip); }
+    wrap.querySelectorAll("[data-i]").forEach(hit => {
+      hit.addEventListener("mouseenter", () => {
+        const i = Number(hit.dataset.i);
+        tip.innerHTML = html(i);
+        tip.style.display = "block";
+        const svg = wrap.querySelector("svg");
+        const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        tip.style.left = (Number(hit.dataset.x) * scale) + "px";
+        tip.style.top = (Number(hit.dataset.y) * scale) + "px";
+      });
+      hit.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+      hit.addEventListener("click", () => { current = shiftMonth(current, Number(hit.dataset.i)); render(); });
+    });
+  }
+
+  function renderYear() {
+    const barsEl = document.getElementById("yearBars");
+    if (!barsEl) return;
+    const rows = yearData();
+    if (!rows.length) return;
+    const total = rows[rows.length - 1].cum;
+    const avg = total / rows.length;
+    const heaviest = rows.reduce((a, b) => (b.exp > a.exp ? b : a));
+    const extraMonths = rows.filter(r => r.extra > 0);
+
+    // --- Sammanfattning ---
+    let insight = total >= 0
+      ? `Under de kommande 12 månaderna kan ni spara ungefär <b>${kr(total)}</b> om allt går enligt budgeten.`
+      : `Med nuvarande budget går ni <b>${kr(-total)}</b> back under de kommande 12 månaderna.`;
+    if (heaviest.extra > 0) {
+      insight += ` Tyngst blir <b>${MONTHS[monthNum(heaviest.k) - 1]}</b>, då ${heaviest.extraItems.map(r => esc(r.name || "en faktura").toLowerCase()).join(" och ")} ska betalas.`;
+    }
+    document.getElementById("yearInsight").innerHTML = insight;
+
+    document.getElementById("yearStats").innerHTML = `
+      <div class="card stat"><div class="k">Sparat på 12 månader</div><div class="v" style="color:${total < 0 ? "var(--red)" : "var(--green)"}">${kr(total)}</div>
+        <div class="s">${monthName(rows[0].k, true)} – ${monthName(rows[rows.length - 1].k, true)}</div></div>
+      <div class="card stat"><div class="k">I snitt per månad</div><div class="v">${kr(avg)}</div>
+        <div class="s">Vissa månader blir det mer, andra mindre.</div></div>
+      <div class="card stat"><div class="k">Minst över</div><div class="v">${kr(Math.min(...rows.map(r => r.net)))}</div>
+        <div class="s">${(() => { const r = rows.reduce((a, b) => (b.net < a.net ? b : a)); return capital(monthName(r.k)); })()}</div></div>`;
+
+    // --- Stapeldiagram: utgifter (staplade) + inkomst-streck ---
+    const W = 720, H = 250, L = 52, R = 8, T = 14, B = 28;
+    const pw = W - L - R, ph = H - T - B;
+    const max = niceMax(Math.max(...rows.map(r => Math.max(r.inc, r.exp))) * 1.05);
+    const y = v => T + ph - (v / max) * ph;
+    const slot = pw / rows.length, bw = Math.min(34, slot * 0.56);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Inkomster och utgifter per månad">`;
+    for (let g = 0; g <= 4; g++) {
+      const v = max * g / 4, yy = y(v);
+      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/>`;
+      svg += `<text class="axis" x="${L - 8}" y="${yy + 4}" text-anchor="end">${shortKr(v)}</text>`;
+    }
+    rows.forEach((r, i) => {
+      const cx = L + slot * i + slot / 2, x = cx - bw / 2;
+      const yReg = y(r.regular), hReg = T + ph - yReg;
+      const radius = 4;
+      // fasta utgifter
+      if (r.regular > 0) {
+        const topR = r.extra > 0 ? 0 : radius;
+        svg += barPath(x, yReg, bw, hReg, topR, "#257de0");
+      }
+      // extra fakturor ovanpå, med 2px glapp
+      if (r.extra > 0) {
+        const yEx = y(r.regular + r.extra), hEx = Math.max(2, yReg - yEx - 2);
+        svg += barPath(x, yEx, bw, hEx, radius, "#f47230");
+      }
+      // inkomst-streck
+      const yi = y(r.inc);
+      svg += `<line x1="${cx - bw / 2 - 5}" x2="${cx + bw / 2 + 5}" y1="${yi}" y2="${yi}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>`;
+      svg += `<text class="axis" x="${cx}" y="${H - 8}" text-anchor="middle" ${r.k === realMonthKey() ? 'style="font-weight:700;fill:var(--ink)"' : ""}>${MONTHS_SHORT[monthNum(r.k) - 1]}</text>`;
+      svg += `<rect class="hit" data-i="${i}" data-x="${cx}" data-y="${Math.min(yi, y(r.exp))}" x="${L + slot * i}" y="${T}" width="${slot}" height="${ph}" rx="6"/>`;
+    });
+    svg += `</svg>`;
+    barsEl.innerHTML = svg;
+    attachTip(barsEl, i => {
+      const r = rows[i];
+      return `<div><b>${capital(monthName(r.k))}</b> <span class="muted">· ${r.mode.toLowerCase()}</span></div>
+        <div>Inkomster: <b>${kr(r.inc)}</b></div>
+        <div>Utgifter: <b>${kr(r.exp)}</b>${r.extra ? ` <span class="muted">(varav extra ${kr(r.extra)})</span>` : ""}</div>
+        ${r.extraItems.length && r.mode !== "Utfall" ? `<div class="muted">${r.extraItems.map(x => esc(x.name)).join(", ")}</div>` : ""}
+        <div>Över: <b>${kr(r.net)}</b></div>`;
+    });
+
+    // --- Linjediagram: ackumulerat sparande ---
+    const cumEl = document.getElementById("yearCum");
+    const H2 = 220;
+    const ph2 = H2 - T - B;
+    const cmin = Math.min(0, ...rows.map(r => r.cum));
+    const cmax = niceMax(Math.max(1, ...rows.map(r => r.cum)) * 1.08);
+    const span = cmax - cmin;
+    const y2 = v => T + ph2 - ((v - cmin) / span) * ph2;
+    const xs = rows.map((r, i) => L + slot * i + slot / 2);
+    let svg2 = `<svg viewBox="0 0 ${W} ${H2}" role="img" aria-label="Ackumulerat sparande">`;
+    for (let g = 0; g <= 4; g++) {
+      const v = cmin + span * g / 4, yy = y2(v);
+      svg2 += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/>`;
+      svg2 += `<text class="axis" x="${L - 8}" y="${yy + 4}" text-anchor="end">${shortKr(v)}</text>`;
+    }
+    if (cmin < 0) svg2 += `<line x1="${L}" x2="${W - R}" y1="${y2(0)}" y2="${y2(0)}" stroke="var(--muted)" stroke-width="1"/>`;
+    const pts = rows.map((r, i) => `${xs[i]},${y2(r.cum)}`);
+    svg2 += `<path d="M${xs[0]},${y2(Math.max(0, cmin))} L${pts.join(" L")} L${xs[xs.length - 1]},${y2(Math.max(0, cmin))} Z" fill="#2f7d4f" opacity="0.10"/>`;
+    svg2 += `<polyline points="${pts.join(" ")}" fill="none" stroke="#2f7d4f" stroke-width="2" stroke-linejoin="round"/>`;
+    rows.forEach((r, i) => {
+      svg2 += `<circle cx="${xs[i]}" cy="${y2(r.cum)}" r="4" fill="${r.cum < 0 ? "var(--red)" : "#2f7d4f"}" stroke="#fff" stroke-width="2"/>`;
+      svg2 += `<text class="axis" x="${xs[i]}" y="${H2 - 8}" text-anchor="middle">${MONTHS_SHORT[monthNum(r.k) - 1]}</text>`;
+      svg2 += `<rect class="hit" data-i="${i}" data-x="${xs[i]}" data-y="${y2(r.cum)}" x="${L + slot * i}" y="${T}" width="${slot}" height="${ph2}" rx="6"/>`;
+    });
+    const last = rows[rows.length - 1];
+    svg2 += `<text x="${xs[xs.length - 1] - 8}" y="${y2(last.cum) - 12}" text-anchor="end" style="font-size:13px;font-weight:700;fill:var(--ink)">${kr(last.cum)}</text>`;
+    svg2 += `</svg>`;
+    cumEl.innerHTML = svg2;
+    attachTip(cumEl, i => {
+      const r = rows[i];
+      return `<div><b>${capital(monthName(r.k))}</b></div>
+        <div>Sparat totalt: <b>${kr(r.cum)}</b></div>
+        <div class="muted">Den här månaden: ${r.net >= 0 ? "+" : ""}${kr(r.net)}</div>`;
+    });
+
+    // --- Extra fakturor ---
+    document.getElementById("yearBills").innerHTML = extraMonths.length ? extraMonths.map(r => `
+      <div class="list-row">
+        <div>${capital(monthName(r.k))}<small>${r.extraItems.map(x => esc(x.name || catById[x.cat].name)).join(", ")}</small></div>
+        <div class="r">${kr(r.extra)}<small>${kr(r.net)} över</small></div>
+      </div>`).join("")
+      : `<p class="hint">Inga fakturor som kommer var 3:e månad, halvår eller år. Under Budget kan ni ändra hur ofta en utgift betalas.</p>`;
+
+    // --- Sparmål om ett år ---
+    const goalsEl = document.getElementById("yearGoals");
+    goalsEl.innerHTML = state.goals.length ? state.goals.map(g => {
+      const inYear = g.target ? Math.min(g.target, (g.saved || 0) + (g.monthly || 0) * 12) : (g.saved || 0) + (g.monthly || 0) * 12;
+      const reached = g.target && inYear >= g.target;
+      let when = "";
+      if (g.target && g.monthly > 0 && (g.saved || 0) < g.target) {
+        const months = Math.ceil((g.target - (g.saved || 0)) / g.monthly);
+        when = months <= 12 ? `Målet nås ${monthName(shiftMonth(realMonthKey(), months))}` : `${kr(g.target - inYear)} kvar efter ett år`;
+      } else if (g.target && (g.saved || 0) >= g.target) when = "Redan klart 🎉";
+      else if (!g.monthly) when = "Inget månadssparande angivet";
+      return `<div class="list-row">
+        <div>${esc(g.emoji)} ${esc(g.name || "Sparmål")}<small>${when}</small></div>
+        <div class="r">${kr(g.saved || 0)} → <b>${kr(inYear)}</b>${g.target ? `<small>av ${kr(g.target)}${reached ? " ✓" : ""}</small>` : ""}</div>
+      </div>`;
+    }).join("") : `<p class="hint">Inga sparmål ännu. Lägg till under fliken Sparmål.</p>`;
+
+    // --- Tabell ---
+    document.getElementById("yearTable").innerHTML = `
+      <table class="year">
+        <thead><tr><th>Månad</th><th>Inkomster</th><th>Utgifter</th><th>Varav extra</th><th>Över</th><th>Sparat totalt</th></tr></thead>
+        <tbody>${rows.map(r => `
+          <tr class="${r.k === realMonthKey() ? "cur" : ""}">
+            <td>${capital(monthName(r.k))}<span class="tag">${r.mode}</span></td>
+            <td>${kr(r.inc)}</td>
+            <td>${kr(r.exp)}</td>
+            <td>${r.extra ? kr(r.extra) : "–"}</td>
+            <td class="${r.net < 0 ? "neg" : ""}">${kr(r.net)}</td>
+            <td class="${r.cum < 0 ? "neg" : ""}"><b>${kr(r.cum)}</b></td>
+          </tr>`).join("")}
+        </tbody>
+        <tfoot><tr>
+          <td><b>Totalt</b></td>
+          <td><b>${kr(rows.reduce((s, r) => s + r.inc, 0))}</b></td>
+          <td><b>${kr(rows.reduce((s, r) => s + r.exp, 0))}</b></td>
+          <td><b>${kr(rows.reduce((s, r) => s + r.extra, 0))}</b></td>
+          <td><b>${kr(total)}</b></td>
+          <td></td>
+        </tr></tfoot>
+      </table>`;
+  }
+
+  // Stapel med rundade hörn bara upptill (fäst mot baslinjen)
+  function barPath(x, y, w, h, r, fill) {
+    r = Math.min(r, h, w / 2);
+    if (h <= 0) return "";
+    return `<path d="M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z" fill="${fill}"/>`;
+  }
+
+  // ---------- Faktiskt ----------
+  function renderActual() {
+    const month = state.months[current];
+    if (!document.getElementById("bills")) return;
+    const txs = txList(month);
+    const t = totals(month);
+
+    // Räkningar som ska betalas den här månaden
+    const bills = month.expenses.filter(r => r.amount > 0 && isDue(r, current) && isBill(r));
+    const later = month.expenses.filter(r => r.amount > 0 && !isDue(r, current) && isBill(r));
+    const variable = month.expenses.filter(r => r.amount > 0 && !isBill(r));
+    const paidIds = new Set(txs.filter(x => x.billId).map(x => x.billId));
+    document.getElementById("bills").innerHTML = bills.length ? bills.map(r => `
+      <label class="bill ${paidIds.has(r.id) ? "paid" : ""}">
+        <input type="checkbox" data-bill="${r.id}" ${paidIds.has(r.id) ? "checked" : ""}>
+        <span class="bn">${esc(r.name || catById[r.cat].name)}${every(r) > 1 ? `<small>${FREQS.find(f => f.every === every(r)).name.toLowerCase()}</small>` : ""}</span>
+        <span class="ba">${kr(r.amount)}</span>
+      </label>`).join("")
+      : `<p class="hint">Inga räkningar denna månad. Bocka i "Räkning" på en utgift under Budget så dyker den upp här.</p>`;
+    document.getElementById("bills").innerHTML += `<div class="bills-foot">
+      ${later.length ? `<p><b>Kommer andra månader:</b> ${later.map(r => `${esc(r.name || catById[r.cat].name)} (${dueMonthsText(r)})`).join(", ")}.</p>` : ""}
+      ${variable.length ? `<p><b>Visas inte här (rörliga, loggas som köp nedan):</b> ${variable.map(r => esc(r.name || catById[r.cat].name)).join(", ")}. Vill ni ha med någon? Bocka i "Räkning" på raden under Budget.</p>` : ""}
+    </div>`;
+    document.querySelectorAll("[data-bill]").forEach(cb => cb.addEventListener("change", () => {
+      const r = month.expenses.find(x => x.id === cb.dataset.bill);
+      if (cb.checked) txs.push({ id: uid(), date: todayIn(current), name: r.name || catById[r.cat].name, cat: r.cat, amount: r.amount, billId: r.id });
+      else month.transactions = txs.filter(x => x.billId !== r.id);
+      save(); renderActual(); renderHistory(); renderYear();
+    }));
+
+    // Budget mot verklighet per kategori (räknar fakturor fullt ut den månad de betalas)
+    const plan = {}, spent = {};
+    month.expenses.forEach(r => { if (r.amount && isDue(r, current)) plan[r.cat] = (plan[r.cat] || 0) + r.amount; });
+    txs.forEach(x => spent[x.cat] = (spent[x.cat] || 0) + x.amount);
+    const cats = CATEGORIES.filter(c => plan[c.id] || spent[c.id]);
+    const planSum = Object.values(plan).reduce((a, b) => a + b, 0);
+    const spentSum = Object.values(spent).reduce((a, b) => a + b, 0);
+
+    document.getElementById("compare").innerHTML = cats.length ? cats.map(c => {
+      const p = plan[c.id] || 0, sp = spent[c.id] || 0;
+      const over = sp > p;
+      const w = p > 0 ? Math.min(100, sp / p * 100) : 100;
+      return `<div class="cmp">
+        <div>${c.name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${w.toFixed(1)}%;background:${over ? "var(--red)" : c.color}"></div></div>
+        <div class="amt">${kr(sp)} av ${kr(p)}<small class="${over ? "over" : ""}">${over ? kr(sp - p) + " över" : kr(p - sp) + " kvar"}</small></div>
+      </div>`;
+    }).join("") : `<p class="hint">Inget att jämföra ännu.</p>`;
+
+    // Siffror överst
+    const left = planSum - spentSum;
+    const saved = t.inc - spentSum;
+    document.getElementById("actualStats").innerHTML = `
+      <div class="card stat"><div class="k">Planerat att betala i ${MONTHS[monthNum(current) - 1]}</div><div class="v">${kr(planSum)}</div>
+        <div class="s">Inklusive fakturor som bara kommer vissa månader.</div></div>
+      <div class="card stat"><div class="k">Betalt hittills</div><div class="v">${kr(spentSum)}</div>
+        <div class="s" style="color:${left < 0 ? "var(--red)" : "var(--muted)"}">${left >= 0 ? kr(left) + " kvar av budgeten" : kr(-left) + " över budgeten"}</div></div>
+      <div class="card stat"><div class="k">Blir över om inget mer betalas</div><div class="v" style="color:${saved < 0 ? "var(--red)" : "var(--green)"}">${kr(saved)}</div>
+        <div class="s">Inkomster minus det ni betalat hittills.</div></div>`;
+
+    // Lista med köp
+    const sorted = [...txs].sort((a, b) => b.date.localeCompare(a.date));
+    document.getElementById("txs").innerHTML = sorted.length ? sorted.map(x => {
+      const [, mm, dd] = x.date.split("-").map(Number);
+      return `<div class="tx">
+        <span class="d">${dd} ${MONTHS_SHORT[mm - 1]}</span>
+        <span class="n">${esc(x.name)}<small>${catById[x.cat] ? catById[x.cat].name : ""}</small></span>
+        <span class="a">${kr(x.amount)}</span>
+        <button class="del" data-tx="${x.id}" title="Ta bort">×</button>
+      </div>`;
+    }).join("") : `<p class="hint">Inga köp inlagda ännu den här månaden.</p>`;
+    document.querySelectorAll("[data-tx]").forEach(b => b.addEventListener("click", () => {
+      month.transactions = txs.filter(x => x.id !== b.dataset.tx);
+      save(); renderActual(); renderHistory(); renderYear();
+    }));
+  }
+
+  function renderEmpty() {
+    const prev = latestMonthBefore(current);
+    const isFirst = Object.keys(state.months).length === 0;
+    app.innerHTML = `
+      <div class="card empty">
+        ${isFirst ? `
+          <h2>Välkommen! 👋</h2>
+          <p class="hint" style="max-width:520px;margin:0 auto">
+            Här fyller ni i vad som kommer in och vad som går ut varje månad.
+            Programmet räknar ut hur mycket ni har kvar att spara. Vi har lagt in
+            några vanliga utgifter som förslag – ni fyller bara i beloppen.
+          </p>
+          <div class="btn-row"><button class="btn primary" id="startBtn">Kom igång</button></div>
+        ` : `
+          <h2>${capital(monthName(current))} är inte ifylld ännu</h2>
+          <p class="hint">De flesta inkomster och utgifter är samma varje månad – kopiera och justera det som skiljer.</p>
+          <div class="btn-row">
+            ${prev ? `<button class="btn primary" id="copyBtn">Kopiera från ${monthName(prev)}</button>` : ""}
+            <button class="btn ghost" id="blankBtn">Börja med en tom månad</button>
+          </div>
+        `}
+      </div>`;
+
+    const start = document.getElementById("startBtn");
+    if (start) start.onclick = () => {
+      state.months[current] = {
+        incomes: STARTER.incomes.map(r => ({ id: uid(), name: r.name, who: r.who, amount: 0 })),
+        expenses: STARTER.expenses.map(r => ({ id: uid(), name: r.name, cat: r.cat, amount: 0, every: 1, start: monthNum(current) })),
+        transactions: [],
+      };
+      save(); render();
+    };
+    const copy = document.getElementById("copyBtn");
+    if (copy) copy.onclick = () => {
+      const src = state.months[prev];
+      state.months[current] = {
+        incomes: src.incomes.map(r => ({ ...r, id: uid() })),
+        expenses: src.expenses.map(r => ({ ...r, id: uid() })),
+        transactions: [],
+      };
+      save(); render();
+    };
+    const blank = document.getElementById("blankBtn");
+    if (blank) blank.onclick = () => {
+      state.months[current] = { incomes: [], expenses: [], transactions: [] };
+      save(); render();
+    };
+  }
+
+  // ---------- Sparmål ----------
+  const GOAL_TEMPLATES = {
+    resa:    { emoji: "✈️", name: "Resa" },
+    bolan:   { emoji: "🏠", name: "Kontantinsats bolån" },
+    amort:   { emoji: "🏦", name: "Extra amortering" },
+    buffert: { emoji: "🛟", name: "Buffert" },
+    bil:     { emoji: "🚗", name: "Bil" },
+    annat:   { emoji: "⭐", name: "" },
+  };
+
+  function realMonthKey() { return monthKey(new Date()); }
+  function monthsBetween(fromKey, toKey) {
+    const [y1, m1] = fromKey.split("-").map(Number);
+    const [y2, m2] = toKey.split("-").map(Number);
+    return (y2 - y1) * 12 + (m2 - m1);
+  }
+  function goalMonthlyTotal() {
+    return state.goals.reduce((s, g) => s + (g.saved >= g.target && g.target > 0 ? 0 : (g.monthly || 0)), 0);
+  }
+
+  function addGoal(type) {
+    const tpl = GOAL_TEMPLATES[type] || GOAL_TEMPLATES.annat;
+    const g = { id: uid(), emoji: tpl.emoji, name: tpl.name, target: 0, saved: 0, monthly: 0, date: "" };
+    if (type === "buffert") {
+      // Tumregel: ungefär tre månaders utgifter
+      const month = state.months[current];
+      const exp = month ? totals(month).exp : 0;
+      if (exp > 0) g.target = Math.round(exp * 3 / 1000) * 1000;
+    }
+    state.goals.push(g);
+    save();
+    renderGoals();
+    renderSummary();
+    const tiles = document.querySelectorAll("#goals .goal");
+    const last = tiles[tiles.length - 1];
+    if (last) (g.name ? last.querySelector('[data-f="target"]') : last.querySelector(".gname")).focus();
+  }
+
+  function goalStatus(g) {
+    const remaining = Math.max(0, (g.target || 0) - (g.saved || 0));
+    const pct = g.target > 0 ? Math.min(100, (g.saved || 0) / g.target * 100) : 0;
+    let text = "", cls = "";
+
+    if (!g.target) {
+      text = "Fyll i hur mycket ni vill spara ihop.";
+    } else if (remaining === 0) {
+      text = "🎉 Målet är nått!"; cls = "good";
+    } else if (g.date) {
+      const left = monthsBetween(realMonthKey(), g.date);
+      if (left < 0) {
+        text = `Datumet har passerat – ${kr(remaining)} återstår.`; cls = "warn";
+      } else {
+        const needed = Math.ceil(remaining / Math.max(1, left));
+        if (!g.monthly) {
+          text = `Spara <b>${kr(needed)}/mån</b> för att vara klara till ${monthName(g.date)}.`;
+        } else if (g.monthly >= needed) {
+          text = `✓ Ni hinner i tid till ${monthName(g.date)}.`; cls = "good";
+        } else {
+          text = `Ni behöver <b>${kr(needed)}/mån</b> för att hinna till ${monthName(g.date)} – höj med ${kr(needed - g.monthly)}.`; cls = "warn";
+        }
+      }
+    } else if (g.monthly > 0) {
+      const months = Math.ceil(remaining / g.monthly);
+      const done = shiftMonth(realMonthKey(), months);
+      text = `Klart ungefär <b>${monthName(done)}</b> (om ${months < 12 ? months + " mån" : yearsText(months)}).`;
+    } else {
+      text = "Ange hur mycket ni sparar per månad, eller ett datum ni vill vara klara.";
+    }
+    return { remaining, pct, text, cls };
+  }
+  function yearsText(months) {
+    const y = Math.floor(months / 12), m = months % 12;
+    return y + " år" + (m ? " och " + m + " mån" : "");
+  }
+
+  function renderGoals() {
+    const el = document.getElementById("goals");
+    if (!el) return;
+    if (!state.goals.length) {
+      el.innerHTML = `<p class="hint" style="grid-column:1/-1;margin:0">Inga sparmål ännu. Välj ett förslag nedan för att börja.</p>`;
+      renderAlloc();
+      return;
+    }
+    el.innerHTML = state.goals.map(g => `
+      <div class="goal" data-goal-id="${g.id}">
+        <div class="goal-top">
+          <input class="emoji" data-f="emoji" value="${esc(g.emoji)}" maxlength="4" title="Byt symbol">
+          <input class="gname" data-f="name" value="${esc(g.name)}" placeholder="Vad sparar ni till?">
+          <button class="del gdel" title="Ta bort sparmålet">×</button>
+        </div>
+        <div class="gfields">
+          <label>Målbelopp<input class="amount" data-f="target" inputmode="decimal" value="${plainNum(g.target)}" placeholder="0 kr"></label>
+          <label>Sparat hittills<input class="amount" data-f="saved" inputmode="decimal" value="${plainNum(g.saved)}" placeholder="0 kr"></label>
+          <label>Sparar per månad<input class="amount" data-f="monthly" inputmode="decimal" value="${plainNum(g.monthly)}" placeholder="0 kr"></label>
+          <label>Klart senast (valfritt)<input type="month" data-f="date" value="${esc(g.date)}"></label>
+        </div>
+        <div class="gprogress"><div></div></div>
+        <div class="gpct"><span class="gp"></span><span class="gr"></span></div>
+        <div class="gstatus"></div>
+        <button class="deposit"></button>
+      </div>`).join("");
+    el.querySelectorAll(".goal").forEach(tile => updateGoalTile(tile));
+    renderAlloc();
+  }
+
+  function updateGoalTile(tile) {
+    const g = state.goals.find(x => x.id === tile.dataset.goalId);
+    if (!g) return;
+    const st = goalStatus(g);
+    tile.querySelector(".gprogress div").style.width = st.pct.toFixed(1) + "%";
+    tile.querySelector(".gp").textContent = g.target ? Math.floor(st.pct) + " %" : "";
+    tile.querySelector(".gr").textContent = g.target ? (st.remaining ? kr(st.remaining) + " kvar" : "") : "";
+    const status = tile.querySelector(".gstatus");
+    status.innerHTML = st.text;
+    status.className = "gstatus " + st.cls;
+    const dep = tile.querySelector(".deposit");
+    if (g.monthly > 0 && st.remaining > 0) {
+      dep.disabled = false;
+      dep.textContent = `+ Vi har satt in ${kr(Math.min(g.monthly, st.remaining))}`;
+      dep.title = "Klicka när ni har fört över månadens sparande, så ökar \"Sparat hittills\"";
+    } else {
+      dep.disabled = true;
+      dep.textContent = st.remaining === 0 && g.target ? "Klart!" : "Ange månadsbelopp för snabb insättning";
+    }
+  }
+
+  function goalLine(t) {
+    const sum = goalMonthlyTotal();
+    if (!sum) return "";
+    return `<p style="margin-top:6px;font-size:14px;color:var(--muted)">Varav ${kr(sum)} till sparmål.</p>`;
+  }
+
+  function renderAlloc() {
+    const el = document.getElementById("alloc");
+    const month = state.months[current];
+    if (!el || !month) return;
+    const left = totals(month).left;
+    const sum = goalMonthlyTotal();
+    if (!state.goals.length || !sum) { el.innerHTML = ""; return; }
+    const free = left - sum;
+    el.className = "alloc" + (free < 0 ? " over" : "");
+    el.innerHTML = free >= 0
+      ? `Av <b>${kr(left)}</b> som blir över går <b>${kr(sum)}</b> till sparmålen. <b>${kr(free)}</b> är ännu inte fördelat.`
+      : `Sparmålen kräver <b>${kr(sum)}</b> per månad, men det blir bara <b>${kr(left)}</b> över. Det saknas <b>${kr(-free)}</b> – sänk en månadssumma eller skjut fram ett datum.`;
+  }
+
+  function findGoal(target) {
+    const tile = target.closest(".goal");
+    if (!tile) return null;
+    const goal = state.goals.find(g => g.id === tile.dataset.goalId);
+    return goal ? { tile, goal } : null;
+  }
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+  function capital(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // ---------- Händelser i listorna ----------
+  function findRow(target) {
+    const rowEl = target.closest(".row");
+    if (!rowEl) return null;
+    const list = state.months[current][rowEl.dataset.type];
+    const idx = list.findIndex(r => r.id === rowEl.dataset.id);
+    return idx < 0 ? null : { list, idx, item: list[idx] };
+  }
+
+  app.addEventListener("input", e => {
+    const gf = findGoal(e.target);
+    if (gf) {
+      const field = e.target.dataset.f;
+      if (!field) return;
+      if (["target", "saved", "monthly"].includes(field)) gf.goal[field] = parseAmount(e.target.value);
+      else gf.goal[field] = e.target.value;
+      save();
+      updateGoalTile(gf.tile);
+      if (field === "monthly") renderSummary();
+      return;
+    }
+    const f = findRow(e.target);
+    if (!f) return;
+    if (e.target.classList.contains("name")) f.item.name = e.target.value;
+    if (e.target.classList.contains("amount")) f.item.amount = parseAmount(e.target.value);
+    save();
+    if (e.target.classList.contains("amount")) {
+      const pm = e.target.closest(".row").querySelector(".permonth");
+      if (pm) pm.textContent = permonthText(f.item);
+      renderSummary();
+      renderActual();
+    }
+  });
+  app.addEventListener("change", e => {
+    const f = findRow(e.target);
+    if (!f) return;
+    if (e.target.classList.contains("who")) f.item.who = e.target.value;
+    if (e.target.classList.contains("cat")) f.item.cat = e.target.value;
+    if (e.target.classList.contains("freq")) {
+      f.item.every = Number(e.target.value);
+      if (!f.item.start) f.item.start = monthNum(current);
+    }
+    if (e.target.classList.contains("start")) f.item.start = Number(e.target.value);
+    if (e.target.classList.contains("billcb")) {
+      f.item.bill = e.target.checked;
+      e.target.parentElement.classList.toggle("on", e.target.checked);
+    }
+    save();
+    if (["freq", "start", "cat"].some(c => e.target.classList.contains(c))) renderRows();
+    renderSummary(); renderActual();
+  });
+  // Snygga till beloppet (mellanslag som tusentalsavgränsare) när man lämnar fältet
+  app.addEventListener("focusout", e => {
+    if (!e.target.classList.contains("amount")) return;
+    const gf = findGoal(e.target);
+    if (gf) { e.target.value = plainNum(gf.goal[e.target.dataset.f]); return; }
+    const f = findRow(e.target);
+    if (f) e.target.value = plainNum(f.item.amount);
+  });
+  app.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && !e.target.closest("form")) e.target.blur();
+  });
+  app.addEventListener("click", e => {
+    const gf = findGoal(e.target);
+    if (gf && e.target.classList.contains("deposit")) {
+      const g = gf.goal;
+      g.saved = Math.min(g.target || Infinity, (g.saved || 0) + g.monthly);
+      save();
+      gf.tile.querySelector('[data-f="saved"]').value = plainNum(g.saved);
+      updateGoalTile(gf.tile);
+      renderSummary();
+      return;
+    }
+    if (gf && e.target.classList.contains("gdel")) {
+      if ((gf.goal.saved || gf.goal.target) && !confirm(`Ta bort sparmålet "${gf.goal.name || "utan namn"}"?`)) return;
+      state.goals = state.goals.filter(g => g !== gf.goal);
+      save(); renderGoals(); renderSummary();
+      return;
+    }
+
+    if (!e.target.classList.contains("del")) return;
+    const f = findRow(e.target);
+    if (!f) return;
+    const label = f.item.name || "raden";
+    if (f.item.amount && !confirm(`Ta bort "${label}"?`)) return;
+    f.list.splice(f.idx, 1);
+    save(); renderRows(); renderSummary();
+  });
+
+  // ---------- Övrigt ----------
+  document.getElementById("prev").onclick = () => { current = shiftMonth(current, -1); render(); };
+  document.getElementById("next").onclick = () => { current = shiftMonth(current, 1); render(); };
+
+  ["a", "b"].forEach(w => {
+    const el = document.getElementById("name" + w.toUpperCase());
+    el.addEventListener("input", () => { state.names[w] = el.value; save(); });
+    el.addEventListener("change", () => render());
+  });
+
+  // ---------- Import av kontoutdrag ----------
+  // Allt läses lokalt i webbläsaren – filen skickas ingenstans.
+  const KEYWORDS = [
+    ["mat", ["ica", "coop", "willys", "hemköp", "hemkop", "lidl", "city gross", "citygross", "netto", "mathem", "matsmart", "tempo", "pressbyrån", "pressbyran", "7-eleven", "7 eleven", "bageri", "konditori", "matbutik", "livs"]],
+    ["transport", ["circle k", "circlek", "preem", "okq8", "st1", "ingo", "tanka", "shell", "sl ", "sl.se", "västtrafik", "vasttrafik", "skånetrafiken", "skanetrafiken", "sj ", "sj.se", "parkering", "easypark", "parkster", "aimo", "apcoa", "q-park", "bilprovning", "besikta", "mekonomen", "biltema", "taxi", "uber ", "bolt", "voi ", "bensin", "drivmedel", "trängselskatt", "trangselskatt", "transportstyrelsen"]],
+    ["abonn", ["netflix", "spotify", "hbo", "disney", "viaplay", "tv4", "youtube", "apple.com", "itunes", "google", "telia", "tele2", "telenor", "comviq", "hallon", "vimla", "fello", "bahnhof", "bredband", "comhem", "com hem", "storytel", "bookbeat", "nextory", "adobe", "microsoft", "dropbox", "icloud", "prime video", "audible"]],
+    ["forsakr", ["försäkring", "forsakring", "folksam", "trygg-hansa", "trygghansa", "länsförsäkringar", "lansforsakringar", "gjensidige", "if skadeförsäkring", "dina försäkringar", "moderna försäkringar", "hedvig", "svedea"]],
+    ["boende", ["vattenfall", "e.on", "eon ", "ellevio", "fortum", "tibber", "greenely", "energi", "brf ", "bostadsrättsförening", "bostadsrattsforening", "hyra", "hsb", "riksbyggen", "fjärrvärme", "bauhaus", "byggmax", "clas ohlson", "jula", "ikea"]],
+    ["lan", ["csn", "amortering", "avbetalning", "santander", "ikano", "resurs bank", "nordax", "collector"]],
+    ["barn", ["förskola", "forskola", "fritids", "barnomsorg", "babyland", "lekia", "br-leksaker", "jollyroom", "polarn"]],
+    ["noje", ["restaurang", "pizzeria", "pizza", "sushi", "kebab", "burger", "max hamburgare", "mcdonald", "subway", "espresso house", "starbucks", "wayne", "café", "cafe", "kafé", "bar ", "pub ", "foodora", "wolt", "uber eats", "ubereats", "systembolaget", "filmstaden", "sf bio", "biograf", "ticketmaster", "tickster", "steam", "playstation", "nintendo", "bowling"]],
+    ["halsa", ["apotek", "kronans", "hjärtat", "lloyds", "vårdcentral", "vardcentral", "tandläkare", "tandvård", "folktandvården", "kry ", "min doktor", "synsam", "specsavers", "gym", "actic", "sats ", "friskis", "nordic wellness", "fitness", "frisör", "frisor", "barber", "h&m", "hm ", "zara", "lindex", "kappahl", "dressmann", "åhléns", "ahlens", "kicks", "lyko", "zalando", "boozt", "nelly", "shein", "stadium", "intersport", "xxl ", "nike", "adidas", "scorett", "din sko"]],
+  ];
+  // Pengar som flyttas mellan egna konton eller till sparande är inte utgifter.
+  const TRANSFER_RE = /(överföring|overforing|^överf|egen överf|sparkonto|sparande|\bisk\b|avanza|nordnet|fondköp|fondkop|aktiehandel|internal transfer)/i;
+
+  function normText(s) {
+    return String(s || "").toLowerCase()
+      .replace(/^(kortköp|kortkop|köp|kop|reservation|prel\.?|preliminär|preliminar)\s+/, "")
+      .replace(/\b\d{6}\b/g, " ")       // datum som 241203
+      .replace(/[*#]/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function ruleKey(text) {
+    const words = normText(text).replace(/[0-9]/g, " ").replace(/[^a-zåäöéü&\s.-]/g, " ").split(/\s+/).filter(Boolean);
+    return words.slice(0, words[0] === "swish" ? 4 : 2).join(" ");
+  }
+  function guessCat(text, month) {
+    const rules = state.importRules || {};
+    const key = ruleKey(text);
+    if (key && rules[key]) return rules[key];
+    const norm = normText(text);
+    const hit = month.expenses.find(r => r.name && r.name.trim().length >= 3 && norm.includes(r.name.trim().toLowerCase()));
+    if (hit) return hit.cat;
+    const padded = " " + norm + " ";
+    for (const [cat, words] of KEYWORDS) if (words.some(w => padded.includes(" " + w))) return cat;
+    return "ovrigt";
+  }
+  function prettyName(text) {
+    let t = String(text || "").replace(/^(kortköp|kortkop|köp|reservation|prel\.?|preliminär|preliminar)\s+(\d{6}\s+)?/i, "").replace(/\s+/g, " ").trim();
+    if (t.length > 3 && t === t.toUpperCase() && /[A-ZÅÄÖ]/.test(t)) t = t.toLowerCase().replace(/(^|[\s\-/&.])([a-zåäöéü])/g, (m, a, b) => a + b.toUpperCase());
+    return t || "Okänt köp";
+  }
+
+  function parseDate(v) {
+    const s = String(v ?? "").trim();
+    let m, y, mo, d;
+    if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) [, y, mo, d] = m;
+    else if ((m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/))) [, d, mo, y] = m;
+    else if ((m = s.match(/^(\d{4})(\d{2})(\d{2})$/))) [, y, mo, d] = m;
+    else if ((m = s.match(/^(\d{2})-(\d{2})-(\d{2})$/))) { [, y, mo, d] = m; y = "20" + y; }
+    else return null;
+    y = +y; mo = +mo; d = +d;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1990 || y > 2100) return null;
+    return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  function parseSigned(v) {
+    if (typeof v === "number") return v;
+    let s = String(v ?? "").trim().replace(/[−–]/g, "-");
+    if (!s) return NaN;
+    let neg = false;
+    if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+    s = s.replace(/[\s ]/g, "").replace(/(sek|kr\.?)$/i, "").replace(/^(sek|kr)/i, "");
+    if (/-$/.test(s)) { neg = !neg; s = s.slice(0, -1); }
+    if (s.startsWith("-")) { neg = !neg; s = s.slice(1); } else if (s.startsWith("+")) s = s.slice(1);
+    if (!/^\d[\d.,]*$/.test(s)) return NaN;
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(,\d{3})+\.\d+$/.test(s)) s = s.replace(/,/g, "");
+    else s = s.replace(",", ".");
+    const n = Number(s);
+    return isFinite(n) ? (neg ? -n : n) : NaN;
+  }
+
+  function parseDelimited(text) {
+    const lines = text.replace(/^﻿/, "").split(/\r\n|\n|\r/);
+    const sample = lines.filter(l => l.trim()).slice(0, 30);
+    let best = null;
+    for (const d of [";", "\t", ","]) {
+      const counts = sample.map(l => splitLine(l, d).length);
+      const many = counts.filter(c => c >= 3).length;
+      if (!best || many > best.many) best = { d, many };
+    }
+    if (best && best.many > 0) return lines.filter(l => l.trim()).map(l => splitLine(l, best.d));
+    // Inklistrat utan tabbar: dela på två eller fler mellanslag
+    return lines.filter(l => l.trim()).map(l => l.trim().split(/\s{2,}/));
+  }
+  function splitLine(line, d) {
+    const out = []; let cur = "", q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') q = false;
+        else cur += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === d) { out.push(cur.trim()); cur = ""; }
+      else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+
+  // Minimal läsare för .xlsx (en zip med XML-filer)
+  async function parseXlsx(buf) {
+    const dv = new DataView(buf);
+    let eocd = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error("zip");
+    const files = {};
+    let p = dv.getUint32(eocd + 16, true);
+    for (let k = 0, n = dv.getUint16(eocd + 10, true); k < n; k++) {
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nlen));
+      files[name] = { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+      p += 46 + nlen + xlen + clen;
+    }
+    async function read(name) {
+      const f = files[name];
+      if (!f) return null;
+      const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = new Uint8Array(buf, start, f.size);
+      if (f.method === 0) return new TextDecoder().decode(data);
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(stream).text();
+    }
+    const xml = s => s ? new DOMParser().parseFromString(s, "application/xml") : null;
+    const tags = (doc, t) => doc ? [...doc.getElementsByTagNameNS("*", t)] : [];
+    const shared = tags(xml(await read("xl/sharedStrings.xml")), "si").map(si => tags(si, "t").map(t => t.textContent).join(""));
+    const styles = xml(await read("xl/styles.xml"));
+    const custom = {};
+    tags(styles, "numFmt").forEach(n => custom[n.getAttribute("numFmtId")] = n.getAttribute("formatCode") || "");
+    const cellXfs = tags(styles, "cellXfs")[0];
+    const xfs = cellXfs ? [...cellXfs.children].map(x => x.getAttribute("numFmtId")) : [];
+    const isDateFmt = id => { const n = +id; return (n >= 14 && n <= 22) || (n >= 45 && n <= 47) || (custom[id] && /[dy]/i.test(custom[id].replace(/\[[^\]]*\]|"[^"]*"/g, ""))); };
+    const sheetName = Object.keys(files).filter(f => /^xl\/worksheets\/sheet\d+\.xml$/.test(f)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+    const sheet = xml(await read(sheetName));
+    return tags(sheet, "row").map(row => {
+      const out = [];
+      tags(row, "c").forEach((c, i) => {
+        const ref = c.getAttribute("r");
+        const col = ref ? ref.replace(/\d+/g, "").split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1 : i;
+        const t = c.getAttribute("t");
+        const v = tags(c, "v")[0];
+        let val = "";
+        if (t === "s") val = shared[+(v && v.textContent)] ?? "";
+        else if (t === "inlineStr") val = tags(c, "t").map(x => x.textContent).join("");
+        else if (v) {
+          val = v.textContent;
+          if (t !== "str" && t !== "b" && t !== "e") {
+            const num = Number(val);
+            const xf = xfs[+(c.getAttribute("s") || 0)];
+            if (isFinite(num) && xf && isDateFmt(xf)) val = new Date(Math.round((num - 25569) * 864e5)).toISOString().slice(0, 10);
+            else if (isFinite(num)) val = num;
+          }
+        }
+        out[col] = val;
+      });
+      for (let i = 0; i < out.length; i++) if (out[i] === undefined) out[i] = "";
+      return out;
+    });
+  }
+
+  async function readStatementFile(file) {
+    const buf = await file.arrayBuffer();
+    const b = new Uint8Array(buf.slice(0, 4));
+    if (b[0] === 0x50 && b[1] === 0x4b) return parseXlsx(buf);
+    if (b[0] === 0xd0 && b[1] === 0xcf) throw new Error("xls");
+    let text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+    catch (e) { text = new TextDecoder("windows-1252").decode(buf); }
+    return parseDelimited(text);
+  }
+
+  // Hitta vilka kolumner som är datum, text och belopp
+  const isNum = v => isFinite(parseSigned(v)) && String(v).trim() !== "";
+  function detectColumns(rows) {
+    const isData = r => r.some(c => parseDate(c)) && r.filter(c => isNum(c) && !parseDate(c)).length >= 1;
+    const first = rows.findIndex(isData);
+    if (first < 0) return null;
+    const headerRow = first > 0 && !rows[first - 1].some(c => parseDate(c)) ? rows[first - 1].map(c => String(c).trim()) : [];
+    const data = rows.slice(first).filter(isData);
+    const width = Math.max(...data.map(r => r.length));
+    const head = i => (headerRow[i] || "").toLowerCase();
+    const share = (i, fn) => data.filter(r => fn(r[i])).length / data.length;
+    const cols = [...Array(width).keys()];
+    const dateCols = cols.filter(i => share(i, parseDate) > 0.8);
+    const date = dateCols.find(i => /transaktion|köp|kop|purchase/.test(head(i))) ?? dateCols[0];
+    const numCols = cols.filter(i => !dateCols.includes(i) && share(i, isNum) > 0.8 && !/saldo|balance|clearing|konto|nummer|referens|ocr|rad/.test(head(i)));
+    let amount = numCols.find(i => /belopp|amount|summa/.test(head(i)));
+    if (amount === undefined) {
+      const withNeg = numCols.filter(i => share(i, v => parseSigned(v) < 0) > 0);
+      const avg = i => data.reduce((a, r) => a + Math.abs(parseSigned(r[i]) || 0), 0) / data.length;
+      amount = (withNeg.length ? withNeg : numCols).sort((a, b) => avg(a) - avg(b))[0];
+    }
+    const textCols = cols.filter(i => i !== date && i !== amount && !dateCols.includes(i) && share(i, isNum) < 0.5);
+    const prefs = ["beskrivning", "text", "rubrik", "mottagare", "specifikation", "namn", "meddelande", "transaktion", "description", "referens"];
+    let text;
+    for (const p of prefs) { text = textCols.find(i => head(i).includes(p) && !/dag|datum|typ$/.test(head(i))); if (text !== undefined) break; }
+    if (text === undefined) {
+      const letters = i => { const vals = data.map(r => String(r[i] || "")); return new Set(vals).size > 1 ? vals.join("").replace(/[^a-zåäöA-ZÅÄÖ]/g, "").length : -1; };
+      text = textCols.sort((a, b) => letters(b) - letters(a))[0];
+    }
+    if (date === undefined || amount === undefined) return null;
+    const amounts = data.map(r => parseSigned(r[amount])).filter(n => n);
+    const flip = amounts.length > 0 && amounts.filter(n => n < 0).length / amounts.length < 0.4;
+    return { first, headerRow, width, cols: { date, text, amount }, flip };
+  }
+
+  let imp = null;
+  const impModal = () => document.getElementById("impModal");
+  function openImport() {
+    imp = { stage: "pick" };
+    impModal().hidden = false;
+    renderImport();
+  }
+  function closeImport() { impModal().hidden = true; imp = null; }
+
+  function colName(i) { return imp.det.headerRow[i] ? imp.det.headerRow[i] : "Kolumn " + (i + 1); }
+
+  function buildItems() {
+    const { det } = imp;
+    const { date: dc, text: tc, amount: ac } = det.cols;
+    const rows = imp.rows.slice(det.first);
+    imp.items = []; imp.incomeCount = 0; imp.incomeSum = 0; imp.skippedRows = 0;
+    const existing = {};
+    Object.values(state.months).forEach(m => (m.transactions || []).forEach(x => { if (x.imp) existing[x.imp] = (existing[x.imp] || 0) + 1; }));
+    const seen = {};
+    const billUsed = new Set();
+    rows.forEach(r => {
+      const date = parseDate(r[dc]);
+      let amt = parseSigned(r[ac]);
+      if (!date || !isFinite(amt) || amt === 0) { if (r.some(c => String(c).trim())) imp.skippedRows++; return; }
+      if (det.flip) amt = -amt;
+      const raw = tc !== undefined ? String(r[tc] ?? "").replace(/\s+/g, " ").trim() : "";
+      if (amt > 0) { imp.incomeCount++; imp.incomeSum += amt; return; }
+      const amount = Math.round(-amt * 100) / 100;
+      const key = `${date}|${amount.toFixed(2)}|${normText(raw)}`;
+      const mk = date.slice(0, 7);
+      const month = state.months[mk] || state.months[latestMonthBefore(mk)] || state.months[current];
+      const item = { date, raw, name: prettyName(raw), amount, key, mk, on: true, note: "" };
+      item.guess = item.cat = guessCat(raw, month);
+      seen[key] = (seen[key] || 0) + 1;
+      const txs = state.months[mk] ? txList(state.months[mk]) : [];
+      if (seen[key] <= (existing[key] || 0)) { item.on = false; item.note = "Finns redan inlagd"; item.dup = true; }
+      else if (txs.some(x => !x.imp && x.date === date && Math.abs(x.amount - amount) < 0.01)) { item.on = false; item.note = "Ser ut att redan vara inlagd för hand"; item.dup = true; }
+      else if (TRANSFER_RE.test(raw)) { item.on = false; item.note = "Överföring eller sparande – räknas inte som utgift"; item.transfer = true; }
+      // Känn igen räkningar och bocka av dem
+      if (!item.dup && !item.transfer && state.months[mk]) {
+        const m = state.months[mk];
+        const paid = new Set(txs.filter(x => x.billId).map(x => x.billId));
+        const norm = normText(raw);
+        const bills = m.expenses.filter(b => b.amount > 0 && isBill(b) && isDue(b, mk) && !billUsed.has(b.id));
+        const nameHit = b => b.name && b.name.toLowerCase().split(/[^a-zåäö0-9]+/).some(w => w.length >= 4 && norm.includes(w));
+        const exact = bills.filter(b => Math.abs(b.amount - amount) < 1);
+        // Säker träff: namnet stämmer, eller exakt belopp i samma kategori.
+        let bill = exact.find(nameHit) || exact.find(b => b.cat === item.cat)
+          || bills.find(b => nameHit(b) && Math.abs(b.amount - amount) / b.amount < 0.25);
+        let strong = !!bill;
+        // Lös träff (t.ex. elräkning som varierar): samma kategori, större belopp, högst 10 % ifrån.
+        if (!bill) bill = bills.find(b => !paid.has(b.id) && b.cat === item.cat && b.amount >= 300 && Math.abs(b.amount - amount) / b.amount <= 0.1);
+        if (bill) {
+          billUsed.add(bill.id);
+          if (paid.has(bill.id) && strong) { item.on = false; item.dup = true; item.note = `Räkningen "${bill.name}" är redan bockad som betald`; }
+          else { item.billId = bill.id; item.billName = bill.name || catById[bill.cat].name; item.cat = item.guess = bill.cat; item.note = `Räkning: ${item.billName} – bockas av som betald`; }
+        }
+      }
+      imp.items.push(item);
+    });
+    imp.items.sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  function dayText(d) { const [, m, dd] = d.split("-").map(Number); return `${dd} ${MONTHS_SHORT[m - 1]}`; }
+
+  function renderImport() {
+    const box = impModal().querySelector(".modal");
+    const oldList = box.querySelector(".imp-list");
+    const keepScroll = oldList ? oldList.scrollTop : 0;
+    if (imp.stage === "pick") {
+      box.innerHTML = `
+        <div class="mhead"><h2 id="impTitle">📥 Importera kontoutdrag</h2><button class="x" data-imp="close" aria-label="Stäng">×</button></div>
+        <p class="hint">Ladda ner kontohändelserna från internetbanken och läs in filen här. Ni får se allt innan något sparas.</p>
+        <div class="drop" id="impDrop">
+          <p style="margin:0 0 10px"><b>Dra filen hit</b> eller</p>
+          <button class="btn primary" data-imp="pick">Välj fil från datorn</button>
+          <input type="file" id="impFile" accept=".csv,.txt,.xlsx,.tsv,text/csv" hidden>
+          <p class="hint" style="margin:10px 0 0">CSV eller Excel (.xlsx) från alla vanliga banker.</p>
+        </div>
+        <details class="imp-help">
+          <summary>Hur laddar jag ner kontoutdraget?</summary>
+          <ol>
+            <li>Logga in på internetbanken <b>på datorn</b> (det går oftast inte i mobilappen).</li>
+            <li>Öppna kontot ni handlar från och gå till kontohändelserna eller transaktionerna.</li>
+            <li>Välj period, till exempel förra månaden.</li>
+            <li>Leta efter <b>Exportera</b>, <b>Ladda ner</b> eller en Excel-ikon. Välj CSV eller Excel.</li>
+          </ol>
+          <p>Hittar du ingen export? Markera raderna på sidan, kopiera (⌘C) och klistra in nedan.</p>
+        </details>
+        <p style="margin:14px 0 6px;font-size:14px"><b>Eller klistra in</b> rader som du kopierat från internetbanken:</p>
+        <textarea id="impPaste" placeholder="2026-12-03   ICA Nära Södermalm   -245,50"></textarea>
+        <div class="imp-foot"><span class="imp-err" id="impErr"></span><button class="btn ghost" data-imp="paste">Läs in inklistrat</button></div>`;
+      const drop = document.getElementById("impDrop");
+      drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+      drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+      document.getElementById("impFile").addEventListener("change", e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+      return;
+    }
+
+    const items = imp.items;
+    const on = items.filter(i => i.on);
+    const sum = on.reduce((a, i) => a + i.amount, 0);
+    const dates = items.map(i => i.date).sort();
+    const byMonth = {};
+    on.forEach(i => byMonth[i.mk] = (byMonth[i.mk] || 0) + 1);
+    const newMonths = Object.keys(byMonth).filter(k => !state.months[k]).sort();
+    const dups = items.filter(i => i.dup).length, transfers = items.filter(i => i.transfer).length, billsN = items.filter(i => i.billId && i.on).length;
+    const opt = (sel, list) => list.map(i => `<option value="${i}" ${i === sel ? "selected" : ""}>${esc(colName(i))}</option>`).join("");
+    const cols = [...Array(imp.det.width).keys()];
+
+    box.innerHTML = `
+      <div class="mhead"><h2 id="impTitle">📥 Kontrollera köpen</h2><button class="x" data-imp="close" aria-label="Stäng">×</button></div>
+      ${items.length ? `<p class="hint" style="margin-bottom:8px">Hittade <b>${items.length} utgifter</b> mellan ${dayText(dates[0])} ${dates[0].slice(0, 4)} och ${dayText(dates[dates.length - 1])} ${dates[dates.length - 1].slice(0, 4)}. Ändra kategori där det behövs. Appen kommer ihåg det till nästa gång.</p>` : ""}
+      <div class="imp-sum">
+        ${imp.incomeCount ? `<p>➕ ${imp.incomeCount === 1 ? "1 insättning" : imp.incomeCount + " insättningar"} (lön, återbetalningar m.m., totalt ${kr(imp.incomeSum)}) är inte utgifter och tas inte med.</p>` : ""}
+        ${billsN ? `<p>✅ ${billsN === 1 ? "1 räkning" : billsN + " räkningar"} känns igen och bockas av som betald${billsN === 1 ? "" : "a"}.</p>` : ""}
+        ${dups ? `<p>🔁 ${dups === 1 ? "1 köp finns redan inlagt och är avbockat" : dups + " köp finns redan inlagda och är avbockade"}, så att inget kommer med två gånger.</p>` : ""}
+        ${transfers ? `<p>↔️ ${transfers === 1 ? "1 rad ser ut som en överföring eller sparande och är avbockad. Bocka i den" : transfers + " rader ser ut som överföringar eller sparande och är avbockade. Bocka i dem"} om det är utgifter.</p>` : ""}
+        ${newMonths.length ? `<p>📅 ${newMonths.map(k => capital(monthName(k))).join(", ")} finns inte i budgeten än. Budgeten kopieras från närmaste månad så att köpen kan jämföras.</p>` : ""}
+      </div>
+      <details class="imp-map" ${items.length ? "" : "open"}>
+        <summary>Kolumner som lästes: datum = <b>${esc(colName(imp.det.cols.date))}</b>, text = <b>${imp.det.cols.text !== undefined ? esc(colName(imp.det.cols.text)) : "–"}</b>, belopp = <b>${esc(colName(imp.det.cols.amount))}</b></summary>
+        <div class="imp-map-row">
+          <label>Datum <select data-col="date">${opt(imp.det.cols.date, cols)}</select></label>
+          <label>Text <select data-col="text">${opt(imp.det.cols.text, cols)}</select></label>
+          <label>Belopp <select data-col="amount">${opt(imp.det.cols.amount, cols)}</select></label>
+          <label class="flip"><input type="checkbox" data-col="flip" ${imp.det.flip ? "checked" : ""}> Utgifter står som plusbelopp i filen</label>
+        </div>
+      </details>
+      ${items.length ? `<div class="imp-list">${items.map((it, n) => `
+        <div class="imp-row ${it.on ? "" : "off"}">
+          <input type="checkbox" data-on="${n}" ${it.on ? "checked" : ""} aria-label="Ta med ${esc(it.name)}">
+          <span class="d">${dayText(it.date)}</span>
+          <span class="n">${esc(it.name)}${it.note ? `<small>${esc(it.note)}</small>` : ""}</span>
+          <select data-cat="${n}" aria-label="Kategori för ${esc(it.name)}">${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === it.cat ? "selected" : ""}>${c.name}</option>`).join("")}</select>
+          <span class="a">${kr(it.amount)}</span>
+        </div>`).join("")}</div>`
+        : `<p class="imp-err">Hittade inga utgifter. Kontrollera kolumnerna ovan, eller bocka i rutan om utgifterna står som plusbelopp.</p>`}
+      <div class="imp-foot">
+        <button class="btn ghost" data-imp="back">Välj en annan fil</button>
+        <button class="btn primary" data-imp="save" ${on.length ? "" : "disabled"}>Lägg till ${on.length} köp${on.length ? ` (${kr(sum)})` : ""}</button>
+      </div>`;
+    const newList = box.querySelector(".imp-list");
+    if (newList) newList.scrollTop = keepScroll;
+  }
+
+  async function loadFile(file) {
+    const err = document.getElementById("impErr");
+    try {
+      const rows = await readStatementFile(file);
+      startPreview(rows);
+    } catch (e) {
+      if (err) err.textContent = e && e.message === "xls"
+        ? "Det här är ett äldre Excel-format (.xls). Välj CSV eller .xlsx i banken, eller kopiera raderna och klistra in dem nedan."
+        : "Filen kunde inte läsas. Prova att välja CSV i banken, eller kopiera raderna och klistra in dem nedan.";
+    }
+  }
+  function startPreview(rows) {
+    const det = detectColumns(rows);
+    const err = document.getElementById("impErr");
+    if (!det) { if (err) err.textContent = "Hittade inga rader med datum och belopp. Är det rätt fil?"; return; }
+    imp = { stage: "preview", rows, det };
+    buildItems();
+    renderImport();
+  }
+
+  function ensureMonth(key) {
+    if (state.months[key]) return state.months[key];
+    const before = latestMonthBefore(key);
+    const after = Object.keys(state.months).filter(k => k > key).sort()[0];
+    const src = state.months[before || after];
+    state.months[key] = {
+      incomes: src ? src.incomes.map(r => ({ ...r, id: uid() })) : [],
+      expenses: src ? src.expenses.map(r => ({ ...r, id: uid() })) : [],
+      transactions: [],
+    };
+    return state.months[key];
+  }
+  function saveImport() {
+    const on = imp.items.filter(i => i.on);
+    state.importRules = state.importRules || {};
+    const perMonth = {};
+    on.forEach(it => {
+      const m = ensureMonth(it.mk);
+      const tx = { id: uid(), date: it.date, name: it.billName || it.name, cat: it.cat, amount: it.amount, imp: it.key };
+      if (it.billId && m.expenses.some(b => b.id === it.billId)) tx.billId = it.billId;
+      txList(m).push(tx);
+      perMonth[it.mk] = (perMonth[it.mk] || 0) + 1;
+    });
+    imp.items.forEach(it => { if (it.cat !== it.guess) { const k = ruleKey(it.raw); if (k) state.importRules[k] = it.cat; } });
+    save();
+    closeImport();
+    render();
+    toast(`${on.length} köp tillagda: ` + Object.keys(perMonth).sort().map(k => `${MONTHS[monthNum(k) - 1]} ${perMonth[k]}`).join(", ") + ".");
+  }
+
+  function toast(msg) {
+    const t = document.createElement("div");
+    t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 5000);
+  }
+
+  impModal().addEventListener("click", e => {
+    if (e.target === impModal()) return closeImport();
+    const a = e.target.closest("[data-imp]");
+    if (!a) return;
+    const act = a.dataset.imp;
+    if (act === "close") closeImport();
+    else if (act === "pick") document.getElementById("impFile").click();
+    else if (act === "back") { imp = { stage: "pick" }; renderImport(); }
+    else if (act === "save") saveImport();
+    else if (act === "paste") {
+      const txt = document.getElementById("impPaste").value;
+      if (txt.trim()) startPreview(parseDelimited(txt));
+    }
+  });
+  impModal().addEventListener("change", e => {
+    const t = e.target;
+    if (t.dataset.on !== undefined) { imp.items[+t.dataset.on].on = t.checked; renderImport(); }
+    else if (t.dataset.cat !== undefined) { imp.items[+t.dataset.cat].cat = t.value; }
+    else if (t.dataset.col === "flip") { imp.det.flip = t.checked; buildItems(); renderImport(); }
+    else if (t.dataset.col) { imp.det.cols[t.dataset.col] = +t.value; buildItems(); renderImport(); }
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && imp) closeImport(); });
+
+  // ---------- Påminnelse om säkerhetskopia ----------
+  const BACKUP_DAYS = 30;
+  const DAY = 24 * 60 * 60 * 1000;
+  function hasData() {
+    return Object.values(state.months).some(m =>
+      (m.incomes || []).some(i => i.amount > 0) || (m.expenses || []).some(e => e.amount > 0));
+  }
+  function dateText(ms) {
+    return new Date(ms).toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function renderBackup() {
+    const banner = document.getElementById("backupBanner");
+    const info = document.getElementById("backupInfo");
+    const last = state.lastBackup;
+    info.textContent = last ? `Senaste säkerhetskopia: ${dateText(last)}` : "";
+    const now = Date.now();
+    const days = last ? Math.floor((now - last) / DAY) : null;
+    const due = hasData() && (days === null || days >= BACKUP_DAYS) && !(state.backupSnooze > now);
+    banner.hidden = !due;
+    if (!due) return;
+    const msg = days === null
+      ? "Spara en säkerhetskopia av era siffror. Då har ni en backup om webbläsaren skulle rensas eller datorn krånglar."
+      : `Det har gått ${days} dagar sedan senaste säkerhetskopian (${dateText(last)}). Spara en ny så att backupen är färsk.`;
+    banner.innerHTML = `<p>💾 <strong>Dags för säkerhetskopia.</strong> ${msg}</p>
+      <div class="bb-btns">
+        <button class="btn primary" id="bbSave">Spara säkerhetskopia nu</button>
+        <button class="btn ghost" id="bbSnooze">Påminn om en vecka</button>
+      </div>`;
+    document.getElementById("bbSave").onclick = exportBackup;
+    document.getElementById("bbSnooze").onclick = () => {
+      state.backupSnooze = Date.now() + 7 * DAY;
+      save(); renderBackup();
+    };
+  }
+
+  function exportBackup() {
+    state.lastBackup = Date.now();
+    delete state.backupSnooze;
+    save(); renderBackup();
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `eko-koll-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  document.getElementById("exportBtn").onclick = exportBackup;
+  const fileInput = document.getElementById("importFile");
+  document.getElementById("importBtn").onclick = () => fileInput.click();
+  fileInput.onchange = () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || !data.months) throw new Error();
+        if (!confirm("Detta ersätter det som finns i programmet nu med innehållet i filen. Fortsätta?")) return;
+        state = data;
+        state.names = state.names || { a: "Person 1", b: "Person 2" };
+        state.goals = state.goals || [];
+        if (!state.lastBackup && file.lastModified) state.lastBackup = file.lastModified;
+        delete state.backupSnooze;
+        save(); render();
+      } catch (err) {
+        alert("Filen kunde inte läsas. Är det en säkerhetskopia från Eko-koll?");
+      }
+      fileInput.value = "";
+    };
+    reader.readAsText(file);
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
