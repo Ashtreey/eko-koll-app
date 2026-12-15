@@ -45,6 +45,7 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Se hur långt ni kommit och när ni når målet
 - Sätt ett slutdatum så ser ni om ni hinner, och annars hur mycket mer ni behöver spara
 - Varnar om sparmålen kostar mer än det som blir över
+- Välj en egen ikon för varje mål, till exempel resväska, hus eller bil
 
 ### 📅 Året
 - Prognos för de kommande 12 månaderna
@@ -61,5 +62,6 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Gratis och ingen inloggning
 - Era siffror sparas bara i er egen enhet, ingen annan kan se dem
 - Fungerar i mobilen och på datorn, med mörkt läge som följer telefonens inställning
+- Ren design med enhetliga ikoner i stället för emojis
 - Säkerhetskopia med ett klick, och påminnelse en gång i månaden
 - Inbyggd hjälp-guide med vanliga frågor, och nyheter som visas när appen har uppdaterats
