@@ -166,6 +166,10 @@
   .imp-row .a { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .imp-row select { border-color: var(--line); background: #fff; font-size: 13px; padding: 4px 6px; }
   @media (max-width: 640px) { .imp-row { grid-template-columns: 24px minmax(0,1fr) 86px; } .imp-row .d { display: none; } .imp-row select { grid-column: 2 / 4; } }
+  .imp-row .remember { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--blue); margin-top: 3px; cursor: pointer; }
+  .imp-row .remember input { width: 14px; height: 14px; margin: 0; }
+  .imp-skips { font-size: 13px; color: var(--muted); margin: -6px 0 10px; }
+  .linkbtn { border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
   .imp-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 14px; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
   .backup-info { width: 100%; text-align: right; font-size: 12px; }
@@ -1442,6 +1446,17 @@
     const words = normText(text).replace(/[0-9]/g, " ").replace(/[^a-zåäöéü&\s.-]/g, " ").split(/\s+/).filter(Boolean);
     return words.slice(0, words[0] === "swish" ? 4 : 2).join(" ");
   }
+  // Nyckel för rader som ska hoppas över. Swish och överföringar behåller siffror (telefon- och kontonummer).
+  const PERSONAL_RE = /swish|överföring|overforing|insättning|betalning till|transfer/i;
+  function skipKey(text) {
+    const norm = normText(text);
+    if (PERSONAL_RE.test(norm) || !/[a-zåäö]{3,}/.test(norm)) return norm.replace(/[^a-zåäöéü0-9&\s.+-]/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 5).join(" ");
+    return ruleKey(text);
+  }
+  function skipLabel(key) { return key ? key.charAt(0).toUpperCase() + key.slice(1) : ""; }
+  const isSkip = v => v === true || typeof v === "string";
+  // Visningsnamn med bankens versaler, lika många ord som nyckeln
+  function skipName(it) { return it.name.split(" ").slice(0, it.skipKey.split(" ").length).join(" ") || skipLabel(it.skipKey); }
   function guessCat(text, month) {
     const rules = state.importRules || {};
     const key = ruleKey(text);
@@ -1643,6 +1658,7 @@
     Object.values(state.months).forEach(m => (m.transactions || []).forEach(x => { if (x.imp) existing[x.imp] = (existing[x.imp] || 0) + 1; }));
     const seen = {};
     const billUsed = new Set();
+    const skipRules = state.importSkip || {};
     rows.forEach(r => {
       const date = parseDate(r[dc]);
       let amt = parseSigned(r[ac]);
@@ -1656,13 +1672,15 @@
       const month = state.months[mk] || state.months[latestMonthBefore(mk)] || state.months[current];
       const item = { date, raw, name: prettyName(raw), amount, key, mk, on: true, note: "" };
       item.guess = item.cat = guessCat(raw, month);
+      item.skipKey = skipKey(raw);
       seen[key] = (seen[key] || 0) + 1;
       const txs = state.months[mk] ? txList(state.months[mk]) : [];
       if (seen[key] <= (existing[key] || 0)) { item.on = false; item.note = "Finns redan inlagd"; item.dup = true; }
       else if (txs.some(x => !x.imp && x.date === date && Math.abs(x.amount - amount) < 0.01)) { item.on = false; item.note = "Ser ut att redan vara inlagd för hand"; item.dup = true; }
-      else if (TRANSFER_RE.test(raw)) { item.on = false; item.note = "Överföring eller sparande – räknas inte som utgift"; item.transfer = true; }
+      else if (isSkip(skipRules[item.skipKey])) { item.on = false; item.skipped = true; item.note = "Hoppas över, som du valt tidigare. Bocka i om den ska med, så slutar appen hoppa över den."; }
+      else if (TRANSFER_RE.test(raw) && skipRules[item.skipKey] !== false) { item.on = false; item.note = "Överföring eller sparande – räknas inte som utgift"; item.transfer = true; }
       // Känn igen räkningar och bocka av dem
-      if (!item.dup && !item.transfer && state.months[mk]) {
+      if (!item.dup && !item.transfer && !item.skipped && state.months[mk]) {
         const m = state.months[mk];
         const paid = new Set(txs.filter(x => x.billId).map(x => x.billId));
         const norm = normText(raw);
@@ -1681,6 +1699,7 @@
           else { item.billId = bill.id; item.billName = bill.name || catById[bill.cat].name; item.cat = item.guess = bill.cat; item.note = `Räkning: ${item.billName} – bockas av som betald`; }
         }
       }
+      item.defaultOn = item.on;
       imp.items.push(item);
     });
     imp.items.sort((a, b) => b.date.localeCompare(a.date));
@@ -1696,6 +1715,8 @@
       box.innerHTML = `
         <div class="mhead"><h2 id="impTitle">📥 Importera kontoutdrag</h2><button class="x" data-imp="close" aria-label="Stäng">×</button></div>
         <p class="hint">Ladda ner kontohändelserna från internetbanken och läs in filen här. Ni får se allt innan något sparas.</p>
+        ${(() => { const sk = state.importSkip || {}; const keys = Object.keys(sk).filter(k => isSkip(sk[k]));
+          return keys.length ? `<p class="imp-skips">🙈 Hoppas alltid över: ${keys.map(k => esc(typeof sk[k] === "string" ? sk[k] : skipLabel(k))).join(", ")}. <button class="linkbtn" data-imp="forget">Glöm dessa</button></p>` : ""; })()}
         <div class="drop" id="impDrop">
           <p style="margin:0 0 10px"><b>Dra filen hit</b> eller</p>
           <button class="btn primary" data-imp="pick">Välj fil från datorn</button>
@@ -1741,6 +1762,7 @@
         ${imp.incomeCount ? `<p>➕ ${imp.incomeCount === 1 ? "1 insättning" : imp.incomeCount + " insättningar"} (lön, återbetalningar m.m., totalt ${kr(imp.incomeSum)}) är inte utgifter och tas inte med.</p>` : ""}
         ${billsN ? `<p>✅ ${billsN === 1 ? "1 räkning" : billsN + " räkningar"} känns igen och bockas av som betald${billsN === 1 ? "" : "a"}.</p>` : ""}
         ${dups ? `<p>🔁 ${dups === 1 ? "1 köp finns redan inlagt och är avbockat" : dups + " köp finns redan inlagda och är avbockade"}, så att inget kommer med två gånger.</p>` : ""}
+        ${items.some(i => i.skipped) ? `<p>🙈 ${items.filter(i => i.skipped).length} hoppas över eftersom du valt det tidigare, till exempel Swish mellan er.</p>` : ""}
         ${transfers ? `<p>↔️ ${transfers === 1 ? "1 rad ser ut som en överföring eller sparande och är avbockad. Bocka i den" : transfers + " rader ser ut som överföringar eller sparande och är avbockade. Bocka i dem"} om det är utgifter.</p>` : ""}
         ${newMonths.length ? `<p>📅 ${newMonths.map(k => capital(monthName(k))).join(", ")} finns inte i budgeten än. Budgeten kopieras från närmaste månad så att köpen kan jämföras.</p>` : ""}
       </div>
@@ -1757,14 +1779,14 @@
         <div class="imp-row ${it.on ? "" : "off"}">
           <input type="checkbox" data-on="${n}" ${it.on ? "checked" : ""} aria-label="Ta med ${esc(it.name)}">
           <span class="d">${dayText(it.date)}</span>
-          <span class="n">${esc(it.name)}${it.note ? `<small>${esc(it.note)}</small>` : ""}</span>
+          <span class="n">${esc(it.name)}${it.note ? `<small>${esc(it.note)}</small>` : ""}${it.defaultOn && !it.on && it.skipKey ? `<label class="remember"><input type="checkbox" data-rem="${n}" ${it.remember ? "checked" : ""}> Hoppa alltid över ”${esc(skipName(it))}”</label>` : ""}</span>
           <select data-cat="${n}" aria-label="Kategori för ${esc(it.name)}">${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === it.cat ? "selected" : ""}>${c.name}</option>`).join("")}</select>
           <span class="a">${kr(it.amount)}</span>
         </div>`).join("")}</div>`
         : `<p class="imp-err">Hittade inga utgifter. Kontrollera kolumnerna ovan, eller bocka i rutan om utgifterna står som plusbelopp.</p>`}
       <div class="imp-foot">
         <button class="btn ghost" data-imp="back">Välj en annan fil</button>
-        <button class="btn primary" data-imp="save" ${on.length ? "" : "disabled"}>Lägg till ${on.length} köp${on.length ? ` (${kr(sum)})` : ""}</button>
+        <button class="btn primary" data-imp="save" ${on.length || items.some(i => i.remember && !i.on) ? "" : "disabled"}>Lägg till ${on.length} köp${on.length ? ` (${kr(sum)})` : ""}</button>
       </div>`;
     const newList = box.querySelector(".imp-list");
     if (newList) newList.scrollTop = keepScroll;
@@ -1814,10 +1836,17 @@
       perMonth[it.mk] = (perMonth[it.mk] || 0) + 1;
     });
     imp.items.forEach(it => { if (it.cat !== it.guess) { const k = ruleKey(it.raw); if (k) state.importRules[k] = it.cat; } });
+    state.importSkip = state.importSkip || {};
+    imp.items.forEach(it => {
+      if (!it.skipKey || it.dup) return;
+      if (it.defaultOn && !it.on && it.remember) state.importSkip[it.skipKey] = skipName(it);
+      else if (it.skipped && it.on) delete state.importSkip[it.skipKey];
+    });
     save();
     closeImport();
     render();
-    toast(`${on.length} köp tillagda: ` + Object.keys(perMonth).sort().map(k => `${MONTHS[monthNum(k) - 1]} ${perMonth[k]}`).join(", ") + ".");
+    if (!on.length) return toast("Klart. Appen kommer ihåg vilka rader som ska hoppas över.");
+    toast(`${on.length} köp ${on.length === 1 ? "tillagt" : "tillagda"}: ` + Object.keys(perMonth).sort().map(k => `${MONTHS[monthNum(k) - 1]} ${perMonth[k]}`).join(", ") + ".");
   }
 
   function toast(msg) {
@@ -1836,6 +1865,7 @@
     else if (act === "pick") document.getElementById("impFile").click();
     else if (act === "back") { imp = { stage: "pick" }; renderImport(); }
     else if (act === "save") saveImport();
+    else if (act === "forget") { state.importSkip = {}; save(); renderImport(); }
     else if (act === "paste") {
       const txt = document.getElementById("impPaste").value;
       if (txt.trim()) startPreview(parseDelimited(txt));
@@ -1843,7 +1873,14 @@
   });
   impModal().addEventListener("change", e => {
     const t = e.target;
-    if (t.dataset.on !== undefined) { imp.items[+t.dataset.on].on = t.checked; renderImport(); }
+    if (t.dataset.on !== undefined) {
+      const it = imp.items[+t.dataset.on];
+      it.on = t.checked;
+      // Swish och överföringar är oftast pengar mellan egna konton eller personer: kom ihåg som förval.
+      if (it.defaultOn && !it.on && it.remember === undefined) it.remember = PERSONAL_RE.test(it.raw) || !/[a-zåäö]{3,}/i.test(it.raw);
+      renderImport();
+    }
+    else if (t.dataset.rem !== undefined) { imp.items[+t.dataset.rem].remember = t.checked; }
     else if (t.dataset.cat !== undefined) { imp.items[+t.dataset.cat].cat = t.value; }
     else if (t.dataset.col === "flip") { imp.det.flip = t.checked; buildItems(); renderImport(); }
     else if (t.dataset.col) { imp.det.cols[t.dataset.col] = +t.value; buildItems(); renderImport(); }
