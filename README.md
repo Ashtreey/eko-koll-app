@@ -47,6 +47,8 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Sätt ett slutdatum så ser ni om ni hinner, och annars hur mycket mer ni behöver spara
 - Varnar om sparmålen kostar mer än det som blir över
 - Välj en egen ikon för varje mål, till exempel resväska, hus eller bil
+- Lägg in era konton (sparkonto, buffert, ISK, lån) och se förmögenheten växa månad för månad
+- Koppla ett sparmål till ett konto, så hämtas det sparade beloppet från saldot
 
 ### Året
 - Prognos för de kommande 12 månaderna

@@ -416,6 +416,31 @@
   .spark i { flex: 1; max-width: 16px; background: var(--line-2); border-radius: 3px 3px 1px 1px; }
   .spark i.now { background: var(--bar); }
   @media (max-width: 520px) { .trend, .trend-head { grid-template-columns: minmax(0,1fr) 72px minmax(0,118px); gap: 10px; } .trend-head span:nth-child(2) { visibility: hidden; } }
+  .acc { display: grid; grid-template-columns: 40px minmax(0,1fr) minmax(0,170px) 36px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .acc-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+  .acc-ic.debt { background: var(--field); color: var(--muted); }
+  .acc-ic .ic { width: 20px; height: 20px; }
+  .acc-main { display: flex; flex-direction: column; min-width: 0; }
+  .acc-main .acc-name { font-weight: 600; padding: 4px 8px; }
+  .acc-main select { width: auto; align-self: flex-start; font-size: 12px; padding: 2px 6px; }
+  .acc-bal { display: flex; flex-direction: column; align-items: stretch; text-align: right; }
+  .acc-bal input { border-color: var(--line); background: var(--field); }
+  .acc-bal small { font-size: 11px; color: var(--muted); padding: 2px 10px 0; min-height: 14px; }
+  .acc-sum { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: flex-end; justify-content: space-between; padding: 6px 0 14px; border-bottom: 1px solid var(--line); }
+  .acc-total .k { font-size: 14px; color: var(--muted); }
+  .acc-total .k span { font-size: 12px; }
+  .acc-total .v { font-family: var(--head); font-size: clamp(30px, 4vw, 40px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 2px 0 2px; }
+  .acc-total .chg { font-size: 13px; }
+  .acc-split { display: flex; gap: 24px; font-variant-numeric: tabular-nums; }
+  .acc-split div { display: flex; flex-direction: column; text-align: right; }
+  .acc-split span { font-size: 12px; color: var(--muted); }
+  .acc-chart-title { font-family: var(--head); font-size: 15px; font-weight: 650; margin: 22px 0 6px; }
+  .glink { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .glink .ic { width: 16px; height: 16px; }
+  .glink select { width: auto; flex: 1; min-width: 0; border-color: var(--line); background: var(--field); color: var(--ink); font-size: 13px; padding: 5px 8px; }
+  .gfields input[readonly] { background: var(--green-soft); border-color: transparent; color: var(--green); cursor: default; }
+  .deposit[hidden] { display: none; }
+  @media (max-width: 520px) { .acc { grid-template-columns: 36px minmax(0,1fr) 118px 30px; gap: 8px; } .acc-ic { width: 36px; height: 36px; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
@@ -543,10 +568,10 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s && s.months) { s.goals = s.goals || []; return s; }
+        if (s && s.months) { s.goals = s.goals || []; s.accounts = s.accounts || []; return s; }
       }
     } catch (e) { /* ignorera */ }
-    return { names: { a: "Person 1", b: "Person 2" }, months: {}, goals: [] };
+    return { names: { a: "Person 1", b: "Person 2" }, months: {}, goals: [], accounts: [] };
   }
   function save() {
     try {
@@ -742,6 +767,17 @@
           <button class="chip" data-goal="annat">${icon("plus")}Eget mål</button>
         </div>
       </div>
+      <div class="card section">
+        <h2>Konton och förmögenhet</h2>
+        <p class="hint">Skriv in saldot på era konton en gång i månaden, till exempel när lönen har kommit. Då ser ni hur mycket ni faktiskt har och hur det växer.</p>
+        <div id="accSum"></div>
+        <div id="accList"></div>
+        <div class="chips">
+          <span>Lägg till:</span>
+          ${ACC_TYPES.map(t => `<button class="chip" data-acc-add="${t.id}">${icon(t.icon)}${t.name}</button>`).join("")}
+        </div>
+        <div id="accChart"></div>
+      </div>
       </div>
 
       <div data-pane="year" ${tab !== "year" ? "hidden" : ""}>
@@ -790,12 +826,14 @@
     renderRows();
     renderSummary();
     renderGoals();
+    renderAccounts();
     renderActual();
 
     app.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => {
       tab = btn.dataset.tab;
       app.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
       app.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== tab);
+      if (tab === "goals") renderAccSummary(); // diagrammet ritas efter flikens bredd
     }));
 
     document.getElementById("importTxBtn").onclick = openImport;
@@ -1061,7 +1099,7 @@
     return nf.format(v);
   }
 
-  function attachTip(wrap, html) {
+  function attachTip(wrap, html, onClick) {
     let tip = wrap.querySelector(".tip");
     if (!tip) { tip = document.createElement("div"); tip.className = "tip"; wrap.appendChild(tip); }
     wrap.querySelectorAll("[data-i]").forEach(hit => {
@@ -1075,7 +1113,10 @@
         tip.style.top = (Number(hit.dataset.y) * scale) + "px";
       });
       hit.addEventListener("mouseleave", () => { tip.style.display = "none"; });
-      hit.addEventListener("click", () => { current = shiftMonth(current, Number(hit.dataset.i)); render(); });
+      hit.addEventListener("click", () => {
+        if (onClick) return onClick(Number(hit.dataset.i));
+        current = shiftMonth(current, Number(hit.dataset.i)); render();
+      });
     });
   }
 
@@ -1196,17 +1237,18 @@
     // --- Sparmål om ett år ---
     const goalsEl = document.getElementById("yearGoals");
     goalsEl.innerHTML = state.goals.length ? state.goals.map(g => {
-      const inYear = g.target ? Math.min(g.target, (g.saved || 0) + (g.monthly || 0) * 12) : (g.saved || 0) + (g.monthly || 0) * 12;
+      const sv = goalSaved(g);
+      const inYear = g.target ? Math.min(g.target, sv + (g.monthly || 0) * 12) : sv + (g.monthly || 0) * 12;
       const reached = g.target && inYear >= g.target;
       let when = "";
-      if (g.target && g.monthly > 0 && (g.saved || 0) < g.target) {
-        const months = Math.ceil((g.target - (g.saved || 0)) / g.monthly);
+      if (g.target && g.monthly > 0 && sv < g.target) {
+        const months = Math.ceil((g.target - sv) / g.monthly);
         when = months <= 12 ? `Målet nås ${monthName(shiftMonth(realMonthKey(), months))}` : `${kr(g.target - inYear)} kvar efter ett år`;
-      } else if (g.target && (g.saved || 0) >= g.target) when = "Redan klart";
+      } else if (g.target && sv >= g.target) when = "Redan klart";
       else if (!g.monthly) when = "Inget månadssparande angivet";
       return `<div class="list-row">
         <div class="gl">${icon(goalIcon(g))}<span>${esc(g.name || "Sparmål")}<small>${when}</small></span></div>
-        <div class="r">${kr(g.saved || 0)} → <b>${kr(inYear)}</b>${g.target ? `<small>av ${kr(g.target)}${reached ? " ✓" : ""}</small>` : ""}</div>
+        <div class="r">${kr(sv)} → <b>${kr(inYear)}</b>${g.target ? `<small>av ${kr(g.target)}${reached ? " ✓" : ""}</small>` : ""}</div>
       </div>`;
     }).join("") : `<p class="hint">Inga sparmål ännu. Lägg till under fliken Sparmål.</p>`;
 
@@ -1388,7 +1430,7 @@
     return (y2 - y1) * 12 + (m2 - m1);
   }
   function goalMonthlyTotal() {
-    return state.goals.reduce((s, g) => s + (g.saved >= g.target && g.target > 0 ? 0 : (g.monthly || 0)), 0);
+    return state.goals.reduce((s, g) => s + (goalSaved(g) >= g.target && g.target > 0 ? 0 : (g.monthly || 0)), 0);
   }
 
   function addGoal(type) {
@@ -1410,8 +1452,9 @@
   }
 
   function goalStatus(g) {
-    const remaining = Math.max(0, (g.target || 0) - (g.saved || 0));
-    const pct = g.target > 0 ? Math.min(100, (g.saved || 0) / g.target * 100) : 0;
+    const saved = goalSaved(g);
+    const remaining = Math.max(0, (g.target || 0) - saved);
+    const pct = g.target > 0 ? Math.min(100, saved / g.target * 100) : 0;
     let text = "", cls = "";
 
     if (!g.target) {
@@ -1463,10 +1506,12 @@
         </div>
         <div class="gfields">
           <label>Målbelopp<input class="amount" data-f="target" inputmode="decimal" value="${plainNum(g.target)}" placeholder="0 kr"></label>
-          <label>Sparat hittills<input class="amount" data-f="saved" inputmode="decimal" value="${plainNum(g.saved)}" placeholder="0 kr"></label>
+          <label>Sparat hittills<input class="amount" data-f="saved" inputmode="decimal" value="${plainNum(goalSaved(g))}" placeholder="0 kr"${linkedAcc(g) ? ` readonly title="Hämtas från kontot ${esc(linkedAcc(g).name)}"` : ""}></label>
           <label>Sparar per månad<input class="amount" data-f="monthly" inputmode="decimal" value="${plainNum(g.monthly)}" placeholder="0 kr"></label>
           <label>Klart senast (valfritt)<input type="month" data-f="date" value="${esc(g.date)}"></label>
         </div>
+        ${savingAccounts().length ? `<label class="glink">${icon("bank")}<span>Pengarna ligger på</span>
+          <select data-f="account"><option value="">Inget konto valt</option>${savingAccounts().map(a => `<option value="${a.id}" ${g.account === a.id ? "selected" : ""}>${esc(a.name || accType(a.type).name)}</option>`).join("")}</select></label>` : ""}
         <div class="gprogress"><div></div></div>
         <div class="gpct"><span class="gp"></span><span class="gr"></span></div>
         <div class="gstatus"></div>
@@ -1487,6 +1532,7 @@
     status.innerHTML = st.text;
     status.className = "gstatus " + st.cls;
     const dep = tile.querySelector(".deposit");
+    dep.hidden = !!linkedAcc(g);
     if (g.monthly > 0 && st.remaining > 0) {
       dep.disabled = false;
       dep.textContent = `+ Vi har satt in ${kr(Math.min(g.monthly, st.remaining))}`;
@@ -1496,6 +1542,197 @@
       dep.textContent = st.remaining === 0 && g.target ? "Klart!" : "Ange månadsbelopp för snabb insättning";
     }
   }
+
+  // ---------- Konton och förmögenhet ----------
+  // Saldon sparas per månad: account.balances["2026-12"] = 45000. Saknas en månad gäller senast kända saldo.
+  const ACC_TYPES = [
+    { id: "spar",    name: "Sparkonto",     icon: "bank" },
+    { id: "buffert", name: "Buffert",       icon: "shield" },
+    { id: "isk",     name: "ISK / fonder",  icon: "coins" },
+    { id: "lone",    name: "Lönekonto",     icon: "wallet" },
+    { id: "ovrigt",  name: "Övrigt",        icon: "star" },
+    { id: "lan",     name: "Lån",           icon: "home", debt: true },
+  ];
+  function accType(id) { return ACC_TYPES.find(t => t.id === id) || ACC_TYPES[4]; }
+  function accounts() { return state.accounts || (state.accounts = []); }
+  function savingAccounts() { return accounts().filter(a => !accType(a.type).debt); }
+  function balanceAt(a, key) {
+    let best = null;
+    for (const k in (a.balances || {})) if (k <= key && (!best || k > best)) best = k;
+    return best ? { k: best, v: a.balances[best] } : null;
+  }
+  function netAt(key) {
+    let assets = 0, debts = 0, any = false, carried = false;
+    accounts().forEach(a => {
+      const b = balanceAt(a, key);
+      if (!b) return;
+      any = true;
+      if (b.k !== key) carried = true;
+      if (accType(a.type).debt) debts += b.v; else assets += b.v;
+    });
+    return any ? { assets, debts, net: assets - debts, carried } : null;
+  }
+  function linkedAcc(g) { return g.account ? savingAccounts().find(a => a.id === g.account) || null : null; }
+  // Sparat till ett mål: saldot på kopplat konto, annars det ni skrivit in.
+  function goalSaved(g) {
+    const a = linkedAcc(g);
+    if (a) { const b = balanceAt(a, "9999-12"); return b ? b.v : 0; }
+    return g.saved || 0;
+  }
+
+  function renderAccounts() {
+    const list = document.getElementById("accList");
+    if (!list) return;
+    const accs = accounts();
+    list.innerHTML = accs.map(a => {
+      const t = accType(a.type);
+      const own = a.balances && a.balances[current] !== undefined;
+      const last = balanceAt(a, current);
+      const carried = !own && last;
+      return `<div class="acc" data-acc-id="${a.id}">
+        <div class="acc-ic ${t.debt ? "debt" : ""}">${icon(t.icon)}</div>
+        <div class="acc-main">
+          <input class="acc-name" data-acc-f="name" value="${esc(a.name)}" placeholder="${t.name}" aria-label="Kontots namn">
+          <select data-acc-f="type" aria-label="Typ av konto">${ACC_TYPES.map(x => `<option value="${x.id}" ${x.id === a.type ? "selected" : ""}>${x.name}</option>`).join("")}</select>
+        </div>
+        <div class="acc-bal">
+          <input class="amount" data-acc-f="bal" inputmode="decimal" value="${own ? plainNum(a.balances[current]) : ""}" placeholder="${carried ? plainNum(last.v) : (t.debt ? "Kvar att betala" : "Saldo")}" aria-label="Saldo ${monthName(current)}">
+          <small>${carried ? `från ${monthName(last.k, true)}` : t.debt ? "kvar att betala" : ""}</small>
+        </div>
+        <button class="del accdel" title="Ta bort kontot">×</button>
+      </div>`;
+    }).join("");
+    renderAccSummary();
+  }
+
+  function renderAccSummary() {
+    const sumEl = document.getElementById("accSum"), chartEl = document.getElementById("accChart");
+    if (!sumEl) return;
+    const now = netAt(current);
+    if (!accounts().length) {
+      sumEl.innerHTML = `<p class="hint" style="margin:0 0 4px">Inga konton ännu. Lägg till ett nedan, till exempel ert sparkonto.</p>`;
+      chartEl.innerHTML = "";
+      return;
+    }
+    if (!now) { sumEl.innerHTML = ""; chartEl.innerHTML = ""; return; }
+    const prevKey = shiftMonth(current, -1), prev = netAt(prevKey);
+    const hasOwn = accounts().some(a => a.balances && a.balances[current] !== undefined);
+    const diff = prev && hasOwn ? now.net - prev.net : null;
+    sumEl.innerHTML = `<div class="acc-sum">
+      <div class="acc-total">
+        <div class="k">Förmögenhet i ${MONTHS[monthNum(current) - 1]}${now.carried ? " <span>(med senast kända saldon)</span>" : ""}</div>
+        <div class="v">${kr(now.net)}</div>
+        ${!hasOwn ? `<div class="chg same">Fyll i saldona för ${MONTHS[monthNum(current) - 1]} nedan</div>` : ""}
+        ${diff !== null ? `<div class="chg ${diff > 0 ? "down" : diff < 0 ? "up" : "same"}">${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${kr(Math.abs(diff))} sedan ${MONTHS[monthNum(prevKey) - 1]}</div>` : ""}
+      </div>
+      ${now.debts ? `<div class="acc-split"><div><span>Tillgångar</span><b>${kr(now.assets)}</b></div><div><span>Lån</span><b>−${kr(now.debts)}</b></div></div>` : ""}
+    </div>`;
+    renderAccChart(chartEl);
+  }
+
+  function renderAccChart(el) {
+    const keys = [];
+    for (let i = 11; i >= 0; i--) keys.push(shiftMonth(current, -i));
+    const pts = keys.map(k => ({ k, n: netAt(k) })).filter(p => p.n);
+    const months = new Set();
+    accounts().forEach(a => Object.keys(a.balances || {}).forEach(k => { if (k <= current) months.add(k); }));
+    if (months.size < 2 || pts.length < 2) {
+      el.innerHTML = `<p class="hint" style="margin:14px 0 0">Fyll i saldon för minst två månader, så visas här hur förmögenheten växer.</p>`;
+      return;
+    }
+    const W = Math.max(300, Math.min(900, el.clientWidth || 720)), H = 200, L = 46, R = 12, T = 22, B = 28, pw = W - L - R, ph = H - T - B;
+    const vals = pts.map(p => p.n.net);
+    let lo = Math.min(0, ...vals), hi = niceMax(Math.max(1, ...vals) * 1.08);
+    const span = hi - lo || 1;
+    const x = i => L + (pts.length === 1 ? pw / 2 : pw * i / (pts.length - 1));
+    const y = v => T + ph - (v - lo) / span * ph;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Förmögenhet per månad">`;
+    for (let g = 0; g <= 4; g++) {
+      const v = lo + span * g / 4, yy = y(v);
+      svg += `<line class="grid-line" x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}"/><text class="axis" x="${L - 8}" y="${yy + 4}" text-anchor="end">${shortKr(v)}</text>`;
+    }
+    const line = pts.map((p, i) => `${x(i)},${y(p.n.net)}`).join(" ");
+    const base = y(Math.max(0, lo));
+    svg += `<path d="M${x(0)},${base} L${line.split(" ").join(" L")} L${x(pts.length - 1)},${base} Z" fill="var(--green)" opacity="0.12"/>`;
+    svg += `<polyline points="${line}" fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>`;
+    const slot = pw / Math.max(1, pts.length - 1);
+    pts.forEach((p, i) => {
+      svg += `<circle cx="${x(i)}" cy="${y(p.n.net)}" r="4" fill="${p.n.net < 0 ? "var(--red)" : "var(--green)"}" stroke="var(--card)" stroke-width="2"/>`;
+      svg += `<text class="axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${MONTHS_SHORT[monthNum(p.k) - 1]}</text>`;
+      svg += `<rect class="hit" data-i="${i}" data-x="${x(i)}" data-y="${y(p.n.net)}" x="${x(i) - slot / 2}" y="${T}" width="${slot}" height="${ph}" rx="6"/>`;
+    });
+    const lastP = pts[pts.length - 1];
+    svg += `<text x="${x(pts.length - 1) - 8}" y="${y(lastP.n.net) - 12}" text-anchor="end" style="font-size:13px;font-weight:700;fill:var(--ink)">${kr(lastP.n.net)}</text></svg>`;
+    el.innerHTML = `<h3 class="acc-chart-title">Så har förmögenheten växt</h3><div class="chart-wrap">${svg}</div>`;
+    attachTip(el.querySelector(".chart-wrap"), i => {
+      const n = pts[i].n;
+      return `<div><b>${capital(monthName(pts[i].k))}</b>${n.carried ? ` <span class="muted">· vissa saldon från tidigare</span>` : ""}</div>
+        <div>Förmögenhet: <b>${kr(n.net)}</b></div>${n.debts ? `<div class="muted">Tillgångar ${kr(n.assets)} · lån ${kr(n.debts)}</div>` : ""}`;
+    }, i => { current = pts[i].k; render(); });
+  }
+
+  function findAcc(target) {
+    const row = target.closest(".acc");
+    if (!row) return null;
+    const a = accounts().find(x => x.id === row.dataset.accId);
+    return a ? { row, a } : null;
+  }
+  // Saldot på ett konto påverkar kopplade sparmål – uppdatera dem utan att rita om fälten man skriver i.
+  function refreshLinkedGoals() {
+    document.querySelectorAll(".goal").forEach(tile => {
+      const g = state.goals.find(x => x.id === tile.dataset.goalId);
+      if (!g || !linkedAcc(g)) return;
+      const f = tile.querySelector('[data-f="saved"]');
+      if (f) f.value = plainNum(goalSaved(g));
+      updateGoalTile(tile);
+    });
+    renderAlloc();
+  }
+  app.addEventListener("input", e => {
+    const f = findAcc(e.target);
+    if (!f || !e.target.dataset.accF) return;
+    const field = e.target.dataset.accF;
+    if (field === "name") f.a.name = e.target.value;
+    if (field === "bal") {
+      f.a.balances = f.a.balances || {};
+      if (e.target.value.trim() === "") delete f.a.balances[current];
+      else f.a.balances[current] = parseAmount(e.target.value);
+      renderAccSummary();
+      refreshLinkedGoals();
+    }
+    if (field === "type") { f.a.type = e.target.value; save(); renderAccounts(); renderGoals(); return; }
+    save();
+  });
+  app.addEventListener("focusout", e => {
+    const f = findAcc(e.target);
+    if (!f || e.target.dataset.accF !== "bal") return;
+    const own = f.a.balances && f.a.balances[current] !== undefined;
+    e.target.value = own ? plainNum(f.a.balances[current]) : "";
+    if (e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".acc")) return;
+    renderAccounts(); renderYear();
+  });
+  app.addEventListener("click", e => {
+    const add = e.target.closest("[data-acc-add]");
+    if (add) {
+      const t = accType(add.dataset.accAdd);
+      const a = { id: uid(), name: t.name, type: t.id, balances: {} };
+      accounts().push(a);
+      save(); renderAccounts(); renderGoals();
+      const row = document.querySelector(`.acc[data-acc-id="${a.id}"] [data-acc-f="bal"]`);
+      if (row) row.focus();
+      return;
+    }
+    if (!e.target.closest(".accdel")) return;
+    const f = findAcc(e.target);
+    if (!f) return;
+    const has = Object.keys(f.a.balances || {}).length;
+    if (has && !confirm(`Ta bort kontot "${f.a.name || accType(f.a.type).name}" och alla dess saldon?`)) return;
+    state.accounts = accounts().filter(x => x !== f.a);
+    state.goals.forEach(g => { if (g.account === f.a.id) { g.saved = goalSavedFrom(f.a); delete g.account; } });
+    save(); renderAccounts(); renderGoals(); renderSummary();
+  });
+  // Tar man bort ett kopplat konto behåller målet senaste saldot som "sparat hittills".
+  function goalSavedFrom(a) { const b = balanceAt(a, "9999-12"); return b ? b.v : 0; }
 
   // ---------- Budgetvarning ----------
   // Rörliga utgifter (mat, nöje, fickpengar …) jämförs med det ni har köpt för hittills.
@@ -1627,6 +1864,11 @@
     if (gf) {
       const field = e.target.dataset.f;
       if (!field) return;
+      if (field === "account") {
+        if (e.target.value) gf.goal.account = e.target.value; else delete gf.goal.account;
+        save(); renderGoals(); renderSummary();
+        return;
+      }
       if (["target", "saved", "monthly"].includes(field)) gf.goal[field] = parseAmount(e.target.value);
       else gf.goal[field] = e.target.value;
       save();
@@ -1668,7 +1910,7 @@
   app.addEventListener("focusout", e => {
     if (!e.target.classList.contains("amount")) return;
     const gf = findGoal(e.target);
-    if (gf) { e.target.value = plainNum(gf.goal[e.target.dataset.f]); return; }
+    if (gf) { e.target.value = plainNum(e.target.dataset.f === "saved" ? goalSaved(gf.goal) : gf.goal[e.target.dataset.f]); return; }
     const f = findRow(e.target);
     if (f) e.target.value = plainNum(f.item.amount);
   });
@@ -2200,6 +2442,11 @@
   // ---------- Hjälp och nyheter ----------
   // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
   const CHANGELOG = [
+    { v: 11, date: "2026-12-15", title: "Konton och förmögenhet", items: [
+      "Under Sparmål kan ni lägga in era konton (sparkonto, buffert, ISK, lån …) och skriva in saldot en gång i månaden.",
+      "Ni ser er förmögenhet, hur mycket den ändrats sedan förra månaden och ett diagram över hur den växer.",
+      "Koppla ett sparmål till ett konto, så hämtas \"Sparat hittills\" från saldot.",
+    ] },
     { v: 10, date: "2026-12-15", title: "Budgetvarning och trender", items: [
       "Överst varnar appen när en rörlig utgift, till exempel mat eller restaurang, håller på att ta slut eller har gått över budgeten.",
       "Under Året visar Så har utgifterna ändrats vilka kategorier som ökat eller minskat jämfört med tidigare månader.",
@@ -2297,7 +2544,7 @@
           <h3>Flikarna</h3>
           <p><b>Budget</b>: planen för månaden. Inkomster, utgifter och hur ofta fakturorna kommer. Bocka i <b>Räkning</b> på det som ska synas i checklistan under Faktiskt.</p>
           <p><b>Faktiskt</b>: det som faktiskt händer. Bocka av räkningar när de är betalda, skriv in köp eller läs in kontoutdraget. Under <b>Budget mot verklighet</b> ser ni om ni håller budgeten.</p>
-          <p><b>Sparmål</b>: spara till en resa, kontantinsats, buffert eller annat. Ni ser hur långt ni kommit och när ni är framme.</p>
+          <p><b>Sparmål</b>: spara till en resa, kontantinsats, buffert eller annat. Ni ser hur långt ni kommit och när ni är framme. Längre ner finns <b>Konton och förmögenhet</b>, där ni skriver in saldot på era konton en gång i månaden och ser hur det växer. Ett sparmål kan kopplas till ett konto, så räknas "Sparat hittills" ut från saldot.</p>
           <p><b>Året</b>: en prognos för de kommande 12 månaderna, med vilka månader som blir tunga och hur sparandet växer.</p>
         </section>
         <section id="help-tips">
