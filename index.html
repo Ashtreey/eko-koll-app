@@ -392,6 +392,30 @@
   .list-row .gl { display: flex; gap: 10px; align-items: flex-start; }
   .list-row .gl .ic { width: 18px; height: 18px; margin-top: 2px; color: var(--green); }
   @media (max-width: 560px) { .tab .ic { display: none; } }
+  .alerts { list-style: none; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid rgba(255,255,255,.12); display: grid; gap: 6px; font-size: 14px; color: rgba(255,255,255,.86); cursor: pointer; }
+  .alerts[hidden] { display: none; }
+  .alerts li { display: flex; gap: 8px; align-items: flex-start; }
+  .alerts .ic { width: 16px; height: 16px; margin-top: 2px; color: #ffd27a; }
+  .alerts b { color: #fff; font-weight: 600; }
+  .alerts li.over .ic { color: var(--hero-neg); }
+  .alerts li.more { color: rgba(255,255,255,.6); padding-left: 24px; }
+  .trend-lead { margin: 0 0 14px; font-size: 15px; }
+  .trend-head { display: grid; grid-template-columns: minmax(0,1fr) 132px minmax(0,190px); gap: 14px; font-size: 11px; color: var(--muted); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .trend-head span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trend-head span:last-child { text-align: right; }
+  .trend { display: grid; grid-template-columns: minmax(0,1fr) 132px minmax(0,190px); gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .trend.sum { font-weight: 650; }
+  .trend .tv { text-align: right; font-variant-numeric: tabular-nums; }
+  .trend .tv b { display: block; font-weight: 600; }
+  .trend.sum .tv b { font-weight: 700; }
+  .chg { display: inline-block; font-size: 12px; margin-top: 1px; }
+  .chg.up { color: var(--red); }
+  .chg.down { color: var(--green); }
+  .chg.same { color: var(--muted); }
+  .spark { display: flex; align-items: flex-end; gap: 3px; height: 30px; }
+  .spark i { flex: 1; max-width: 16px; background: var(--line-2); border-radius: 3px 3px 1px 1px; }
+  .spark i.now { background: var(--bar); }
+  @media (max-width: 520px) { .trend, .trend-head { grid-template-columns: minmax(0,1fr) 72px minmax(0,118px); gap: 10px; } .trend-head span:nth-child(2) { visibility: hidden; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
@@ -497,6 +521,7 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     repeat: '<path d="M17 3.5 20.5 7 17 10.5"/><path d="M3.5 12V10a3 3 0 0 1 3-3h14"/><path d="M7 20.5 3.5 17 7 13.5"/><path d="M20.5 12v2a3 3 0 0 1-3 3h-14"/>',
     eyeoff: '<path d="M3.5 3.5l17 17"/><path d="M10.2 5.7A9 9 0 0 1 12 5.5c5 0 9 6.5 9 6.5a17 17 0 0 1-2.8 3.4"/><path d="M6.4 6.9C4.2 8.6 3 12 3 12s4 6.5 9 6.5c1.6 0 3-.4 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    alert: '<path d="M10.3 4.6 2.9 17.5A2 2 0 0 0 4.6 20.5h14.8a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><path d="M12 17h.01"/>',
     swap: '<path d="M4 8h15.5M16 4.5 19.5 8 16 11.5"/><path d="M20 16H4.5M8 12.5 4.5 16 8 19.5"/>',
   };
   const GOAL_ICONS = ["suitcase", "home", "bank", "shield", "car", "gift", "heart", "sun", "book", "laptop", "coins", "star"];
@@ -750,6 +775,11 @@
           </div>
         </div>
         <div class="card section">
+          <h2>Så har utgifterna ändrats</h2>
+          <p class="hint">Vad ni faktiskt har lagt per kategori de senaste hela månaderna, jämfört med snittet för månaderna innan.</p>
+          <div id="trends"></div>
+        </div>
+        <div class="card section">
           <h2>Månad för månad</h2>
           <p class="hint">"Utfall" = avslutad månad med inlagda köp. "Prognos" = beräknat från budgeten.</p>
           <div class="table-scroll" id="yearTable"></div>
@@ -901,6 +931,7 @@
         <div class="v">${kr(t.left)}</div>
         <p>${message}</p>
         ${goalLine(t)}
+        <ul class="alerts" id="alerts" hidden></ul>
       </div>
       <div class="card stat">
         <div class="k">Inkomster</div>
@@ -914,6 +945,7 @@
       </div>
     `;
 
+    renderAlerts();
     renderCategories(month, t);
     renderHistory();
     renderAlloc();
@@ -1050,6 +1082,7 @@
   function renderYear() {
     const barsEl = document.getElementById("yearBars");
     if (!barsEl) return;
+    renderTrends();
     const rows = yearData();
     if (!rows.length) return;
     const total = rows[rows.length - 1].cum;
@@ -1269,6 +1302,8 @@
       <div class="card stat"><div class="k">Blir över om inget mer betalas</div><div class="v" style="color:${saved < 0 ? "var(--red)" : "var(--green)"}">${kr(saved)}</div>
         <div class="s">Inkomster minus det ni betalat hittills.</div></div>`;
 
+    renderAlerts();
+
     // Lista med köp
     const sorted = [...txs].sort((a, b) => b.date.localeCompare(a.date));
     document.getElementById("txs").innerHTML = sorted.length ? sorted.map(x => {
@@ -1460,6 +1495,90 @@
       dep.disabled = true;
       dep.textContent = st.remaining === 0 && g.target ? "Klart!" : "Ange månadsbelopp för snabb insättning";
     }
+  }
+
+  // ---------- Budgetvarning ----------
+  // Rörliga utgifter (mat, nöje, fickpengar …) jämförs med det ni har köpt för hittills.
+  // Räkningar räknas inte – de bockas av i checklistan.
+  function budgetAlerts(month, key) {
+    const plan = {}, spent = {};
+    month.expenses.forEach(r => { if (r.amount && !isBill(r) && isDue(r, key)) plan[r.cat] = (plan[r.cat] || 0) + r.amount; });
+    (month.transactions || []).forEach(x => { if (!x.billId) spent[x.cat] = (spent[x.cat] || 0) + x.amount; });
+    return Object.keys(plan)
+      .map(cat => ({ cat, plan: plan[cat], spent: spent[cat] || 0, ratio: (spent[cat] || 0) / plan[cat] }))
+      .filter(a => a.ratio >= 0.85)
+      .sort((a, b) => b.ratio - a.ratio);
+  }
+  function renderAlerts() {
+    const el = document.getElementById("alerts");
+    const month = state.months[current];
+    if (!el || !month) return;
+    // Bara för pågående månad – då kan ni fortfarande göra något åt det.
+    const list = current === realMonthKey() ? budgetAlerts(month, current) : [];
+    el.hidden = !list.length;
+    if (!list.length) { el.innerHTML = ""; return; }
+    const now = new Date();
+    const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+    const dayText = daysLeft === 0 ? "sista dagen i månaden" : daysLeft === 1 ? "1 dag kvar av månaden" : `${daysLeft} dagar kvar av månaden`;
+    const shown = list.slice(0, 3);
+    el.innerHTML = shown.map(a => {
+      const name = catById[a.cat] ? catById[a.cat].name : "Övrigt";
+      const over = a.spent > a.plan;
+      return over
+        ? `<li class="over">${icon("alert")}<span><b>${name}:</b> ${kr(a.spent - a.plan)} över budgeten</span></li>`
+        : `<li>${icon("alert")}<span><b>${name}:</b> ${kr(a.plan - a.spent)} kvar, ${dayText}</span></li>`;
+    }).join("") + (list.length > shown.length ? `<li class="more">… och ${list.length - shown.length} till under Faktiskt</li>` : "");
+    el.onclick = () => { const b = document.querySelector('[data-tab="actual"]'); if (b) b.click(); };
+    el.title = "Visa under Faktiskt";
+  }
+
+  // ---------- Trender ----------
+  function renderTrends() {
+    const el = document.getElementById("trends");
+    if (!el) return;
+    const now = realMonthKey();
+    const keys = Object.keys(state.months)
+      .filter(k => k < now && (state.months[k].transactions || []).length)
+      .sort().slice(-6);
+    if (keys.length < 2) {
+      el.innerHTML = `<p class="hint" style="margin:0">Trenderna visas när ni har fört in köp för minst två hela månader${keys.length ? " (just nu en)" : ""}. Läs in kontoutdraget varje månad, så fylls det på av sig självt.</p>`;
+      return;
+    }
+    const latest = keys[keys.length - 1], base = keys.slice(0, -1);
+    const sums = keys.map(k => {
+      const o = {};
+      state.months[k].transactions.forEach(x => o[x.cat] = (o[x.cat] || 0) + x.amount);
+      return o;
+    });
+    const total = sums.map(o => Object.values(o).reduce((a, b) => a + b, 0));
+    const row = (name, vals, strong) => {
+      const last = vals[vals.length - 1];
+      const avg = vals.slice(0, -1).reduce((a, b) => a + b, 0) / base.length;
+      const diff = last - avg;
+      const small = Math.abs(diff) < 100 || (avg > 0 && Math.abs(diff) / avg < 0.05);
+      const max = Math.max(1, ...vals);
+      const pct = avg > 0 ? Math.round(diff / avg * 100) : null;
+      const chg = small ? `<span class="chg same">ungefär som vanligt</span>`
+        : `<span class="chg ${diff > 0 ? "up" : "down"}">${diff > 0 ? "+" : "−"}${kr(Math.abs(diff))}${pct !== null && Math.abs(pct) < 1000 ? ` (${diff > 0 ? "+" : "−"}${Math.abs(pct)} %)` : ""}</span>`;
+      return { diff: small ? 0 : diff, name, html: `<div class="trend${strong ? " sum" : ""}">
+        <div class="tn">${name}</div>
+        <div class="spark" aria-hidden="true">${vals.map((v, i) => `<i style="height:${Math.max(4, v / max * 100).toFixed(0)}%" class="${i === vals.length - 1 ? "now" : ""}" title="${monthName(keys[i])}: ${kr(v)}"></i>`).join("")}</div>
+        <div class="tv"><b>${kr(last)}</b>${chg}</div>
+      </div>` };
+    };
+    const cats = CATEGORIES.filter(c => sums.some(o => o[c.id]));
+    const rows = cats.map(c => row(c.name, sums.map(o => o[c.id] || 0))).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+    const up = rows.filter(r => r.diff > 0).sort((a, b) => b.diff - a.diff)[0];
+    const down = rows.filter(r => r.diff < 0).sort((a, b) => a.diff - b.diff)[0];
+    const period = base.length === 1 ? monthName(base[0]) : `${MONTHS_SHORT[monthNum(base[0]) - 1]}–${MONTHS_SHORT[monthNum(base[base.length - 1]) - 1]}`;
+    const lines = [];
+    if (up) lines.push(`<b>${up.name}</b> har ökat mest: ${kr(up.diff)} mer i ${MONTHS[monthNum(latest) - 1]} än snittet för ${period}.`);
+    if (down) lines.push(`<b>${down.name}</b> har minskat mest: ${kr(-down.diff)} mindre.`);
+    if (!lines.length) lines.push(`Utgifterna i ${MONTHS[monthNum(latest) - 1]} låg ungefär som vanligt i alla kategorier.`);
+    el.innerHTML = `<p class="trend-lead">${lines.join(" ")}</p>
+      <div class="trend-head"><span></span><span>${keys.map(k => MONTHS_SHORT[monthNum(k) - 1]).join(" · ")}</span><span>${capital(MONTHS[monthNum(latest) - 1])}</span></div>
+      ${row("Totalt", total, true).html}
+      ${rows.map(r => r.html).join("")}`;
   }
 
   function goalLine(t) {
@@ -2081,6 +2200,10 @@
   // ---------- Hjälp och nyheter ----------
   // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
   const CHANGELOG = [
+    { v: 10, date: "2026-12-15", title: "Budgetvarning och trender", items: [
+      "Överst varnar appen när en rörlig utgift, till exempel mat eller restaurang, håller på att ta slut eller har gått över budgeten.",
+      "Under Året visar Så har utgifterna ändrats vilka kategorier som ökat eller minskat jämfört med tidigare månader.",
+    ] },
     { v: 9, date: "2026-12-15", title: "Ikoner i stället för emojis", items: [
       "Flikar, sparmål och importen har fått enhetliga linjeikoner.",
       "Tryck på ikonen på ett sparmål för att välja en annan symbol.",

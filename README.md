@@ -30,6 +30,7 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Skriv in köp, kategorin föreslås automatiskt
 - Budget mot verklighet: se per kategori om ni håller budgeten eller gått över
 - Se vad som är betalt och hur mycket som blir över
+- Varning överst när mat, restaurang eller andra rörliga utgifter håller på att ta slut eller har gått över budgeten
 
 ### Läs in kontoutdrag från banken
 - Fungerar med CSV- och Excel-filer från de vanliga bankerna, eller genom att klistra in rader
@@ -52,6 +53,7 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Diagram över inkomster och utgifter per månad
 - Se vilka månader som blir tunga på grund av extra fakturor
 - Se hur sparandet växer och var sparmålen står om ett år
+- Se hur utgifterna per kategori har ändrats jämfört med tidigare månader, och vad som ökat mest
 
 ### Månad för månad
 - Bläddra mellan månader
