@@ -2,9 +2,62 @@
 
 En enkel budgetapp för hushållet: inkomster, utgifter, återkommande fakturor, faktiska köp, import av kontoutdrag, sparmål och årsprognos.
 
-**Öppna appen:** https://ashtreey.github.io/eko-koll-app/
+**👉 Öppna appen: https://ashtreey.github.io/eko-koll-app/**
 
-- Ingen inloggning, ingen installation.
-- Alla siffror sparas bara i din egen webbläsare och skickas ingenstans.
-- I mobilen: öppna länken och välj *Lägg till på hemskärmen*.
-- Spara en säkerhetskopia ibland (knappen längst ner i appen).
+## Kom igång
+1. Öppna länken i Safari (iPhone) eller Chrome (Android/dator), inte inne i Messenger.
+2. I mobilen: välj *Lägg till på hemskärmen* så får du en ikon som en vanlig app.
+3. Tryck **Kom igång** och fyll i dina siffror.
+
+Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen webbläsare och skickas ingenstans. Spara en säkerhetskopia ibland (knappen längst ner i appen).
+
+## ✨ Det här kan appen
+
+### 💰 Budget
+- Skriv in inkomster per person, eller gemensamma som barnbidrag
+- Lägg in utgifter med kategori: boende, mat, transport, försäkringar, abonnemang, lån, barn, nöje, fickpengar, hälsa och kläder
+- Se direkt hur mycket som blir kvar att spara varje månad och på ett helt år
+- Sparkvot, alltså hur stor del av inkomsten ni sparar
+- Staplar som visar vart pengarna går
+
+### 🧾 Fakturor som inte kommer varje månad
+- Ställ in om en faktura kommer varannan månad, var 3:e eller 4:e månad, varje halvår eller en gång om året
+- Appen räknar ut hur mycket ni ska lägga undan varje månad, så att pengarna finns när fakturan kommer
+- Se vilka månader varje faktura ska betalas
+
+### ✅ Faktiska utgifter
+- En checklista med månadens räkningar att bocka av när de är betalda
+- Skriv in köp, kategorin föreslås automatiskt
+- Budget mot verklighet: se per kategori om ni håller budgeten eller gått över
+- Se vad som är betalt och hur mycket som blir över
+
+### 📥 Läs in kontoutdrag från banken
+- Fungerar med CSV- och Excel-filer från de vanliga bankerna, eller genom att klistra in rader
+- Köpen sorteras automatiskt i kategorier, till exempel ICA → Mat och Circle K → Transport
+- Appen lär sig när ni ändrar en kategori
+- Räkningar bockas av automatiskt
+- Lön, överföringar och sparande räknas inte som utgifter
+- Inga dubbletter om man läser in samma utdrag två gånger
+
+### 🎯 Sparmål
+- Spara till en resa, kontantinsats, extra amortering, buffert, bil eller eget mål
+- Se hur långt ni kommit och när ni når målet
+- Sätt ett slutdatum så ser ni om ni hinner, och annars hur mycket mer ni behöver spara
+- Varnar om sparmålen kostar mer än det som blir över
+
+### 📅 Året
+- Prognos för de kommande 12 månaderna
+- Diagram över inkomster och utgifter per månad
+- Se vilka månader som blir tunga på grund av extra fakturor
+- Se hur sparandet växer och var sparmålen står om ett år
+
+### 🗓️ Månad för månad
+- Bläddra mellan månader
+- Kopiera förra månaden med ett klick och ändra bara det som skiljer
+- Historik över hur mycket ni sparat
+
+### 🔒 Tryggt och enkelt
+- Gratis och ingen inloggning
+- Era siffror sparas bara i er egen enhet, ingen annan kan se dem
+- Fungerar i mobilen och på datorn
+- Säkerhetskopia med ett klick, och påminnelse en gång i månaden
