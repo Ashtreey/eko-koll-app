@@ -353,7 +353,14 @@
   .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
   .goal { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .goal-top { display: grid; grid-template-columns: 44px minmax(0,1fr) 36px; gap: 8px; align-items: center; }
-  .goal-top .emoji { font-size: 20px; text-align: center; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 12px; background: var(--field); }
+  .gicon { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 12px; background: var(--green-soft); color: var(--green); cursor: pointer; transition: border-color .15s; }
+  .gicon:hover { border-color: var(--green-line); }
+  .gicon .ic { width: 22px; height: 22px; }
+  .icon-pick { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); }
+  .icon-pick button { height: 40px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
+  .icon-pick button:hover { background: var(--card); border-color: var(--line); }
+  .icon-pick button.on { background: var(--green-soft); color: var(--green); border-color: var(--green-line); }
+  .icon-pick .ic { width: 20px; height: 20px; }
   .goal-top .gname { font-family: var(--head); font-weight: 650; font-size: 17px; letter-spacing: -0.01em; }
   .gfields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px 10px; }
   .gfields label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
@@ -373,6 +380,18 @@
   .chip { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--field); border-radius: 999px; padding: 8px 14px; cursor: pointer; color: var(--ink); transition: all .15s; }
   .chip:hover { border-color: var(--ink); background: var(--card); }
 
+  .ic { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+  .tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+  .tab .ic { width: 17px; height: 17px; opacity: .85; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; }
+  .chip .ic { width: 16px; height: 16px; color: var(--muted); }
+  .chip:hover .ic { color: var(--ink); }
+  .gstatus .ic, .imp-skips .ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px; }
+  .imp-sum p { display: flex; gap: 10px; align-items: flex-start; }
+  .imp-sum p .ic { width: 17px; height: 17px; margin-top: 2px; color: var(--muted); }
+  .list-row .gl { display: flex; gap: 10px; align-items: flex-start; }
+  .list-row .gl .ic { width: 18px; height: 18px; margin-top: 2px; color: var(--green); }
+  @media (max-width: 560px) { .tab .ic { display: none; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
@@ -455,6 +474,39 @@
 
   const MONTHS = ["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"];
   const MONTHS_SHORT = ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+
+  // ---------- Ikoner (egna, tunna linjeikoner i stället för emojis) ----------
+  const ICONS = {
+    suitcase: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5.5v2"/><path d="M3.5 12.5h17"/>',
+    home: '<path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9v10.5h13V9"/><path d="M10 19.5v-5.5h4v5.5"/>',
+    bank: '<path d="M3.5 9 12 4.5 20.5 9"/><path d="M4.5 9h15"/><path d="M6.5 9v8M10.5 9v8M13.5 9v8M17.5 9v8"/><path d="M3.5 19.5h17"/>',
+    shield: '<path d="M12 3.5 19.5 6v5.5c0 4.4-3.1 7.9-7.5 9-4.4-1.1-7.5-4.6-7.5-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+    car: '<path d="M5 17H3.5v-4.5L6 7.5h12l2.5 5V17H19"/><path d="M3.5 12.5h17"/><path d="M9.5 17h5"/><circle cx="7.2" cy="17" r="2"/><circle cx="16.8" cy="17" r="2"/>',
+    gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5.5 12v8h13v-8"/><path d="M12 8v12"/><path d="M12 8C10.5 4.5 7 4.3 7 6.3 7 7.6 9 8 12 8zM12 8c1.5-3.5 5-3.7 5-1.7C17 7.6 15 8 12 8z"/>',
+    heart: '<path d="M12 19.5s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.3c0 5.6-7.5 10.2-7.5 10.2z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+    book: '<path d="M3.5 5.5H9a3 3 0 0 1 3 3v11a2.5 2.5 0 0 0-2.5-2.5h-6z"/><path d="M20.5 5.5H15a3 3 0 0 0-3 3v11a2.5 2.5 0 0 1 2.5-2.5h6z"/>',
+    laptop: '<rect x="5" y="5.5" width="14" height="9.5" rx="1.5"/><path d="M3 18.5h18"/>',
+    coins: '<ellipse cx="12" cy="6.5" rx="7.5" ry="2.8"/><path d="M4.5 6.5v5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-5"/><path d="M4.5 11.5v5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-5"/>',
+    star: '<path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.2"/>',
+    wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3"/><path d="M4 7.5v10A2.5 2.5 0 0 0 6.5 20H20V8H6.5A2.5 2.5 0 0 1 4 5.5"/><circle cx="16" cy="14" r="1"/>',
+    receipt: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    repeat: '<path d="M17 3.5 20.5 7 17 10.5"/><path d="M3.5 12V10a3 3 0 0 1 3-3h14"/><path d="M7 20.5 3.5 17 7 13.5"/><path d="M20.5 12v2a3 3 0 0 1-3 3h-14"/>',
+    eyeoff: '<path d="M3.5 3.5l17 17"/><path d="M10.2 5.7A9 9 0 0 1 12 5.5c5 0 9 6.5 9 6.5a17 17 0 0 1-2.8 3.4"/><path d="M6.4 6.9C4.2 8.6 3 12 3 12s4 6.5 9 6.5c1.6 0 3-.4 4.3-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    swap: '<path d="M4 8h15.5M16 4.5 19.5 8 16 11.5"/><path d="M20 16H4.5M8 12.5 4.5 16 8 19.5"/>',
+  };
+  const GOAL_ICONS = ["suitcase", "home", "bank", "shield", "car", "gift", "heart", "sun", "book", "laptop", "coins", "star"];
+  const ICON_NAMES = { suitcase: "Resa", home: "Hem", bank: "Bank", shield: "Trygghet", car: "Bil", gift: "Present", heart: "Hjärta", sun: "Semester", book: "Utbildning", laptop: "Teknik", coins: "Pengar", star: "Stjärna" };
+  // Äldre sparmål har en emoji sparad – visa motsvarande ikon.
+  const EMOJI_ICON = { "✈️": "suitcase", "✈": "suitcase", "🏠": "home", "🏡": "home", "🏦": "bank", "🛟": "shield", "🚗": "car", "🎁": "gift", "❤️": "heart", "☀️": "sun", "🏖️": "sun", "📚": "book", "💻": "laptop", "💰": "coins", "⭐": "star" };
+  function icon(name, cls) {
+    return `<svg class="ic${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.star}</svg>`;
+  }
+  function goalIcon(g) { return ICONS[g.icon] ? g.icon : (EMOJI_ICON[g.emoji] || "star"); }
 
   // ---------- Data ----------
   let state = load();
@@ -576,10 +628,10 @@
     app.innerHTML = `
       <div class="result" id="result"></div>
       <div class="tabs">
-        <button class="tab ${tab === "budget" ? "active" : ""}" data-tab="budget">Budget</button>
-        <button class="tab ${tab === "actual" ? "active" : ""}" data-tab="actual">Faktiskt</button>
-        <button class="tab ${tab === "goals" ? "active" : ""}" data-tab="goals">Sparmål</button>
-        <button class="tab ${tab === "year" ? "active" : ""}" data-tab="year">Året</button>
+        <button class="tab ${tab === "budget" ? "active" : ""}" data-tab="budget">${icon("wallet")}Budget</button>
+        <button class="tab ${tab === "actual" ? "active" : ""}" data-tab="actual">${icon("receipt")}Faktiskt</button>
+        <button class="tab ${tab === "goals" ? "active" : ""}" data-tab="goals">${icon("target")}Sparmål</button>
+        <button class="tab ${tab === "year" ? "active" : ""}" data-tab="year">${icon("calendar")}Året</button>
       </div>
       <div data-pane="budget" ${tab !== "budget" ? "hidden" : ""}>
       <div class="grid two">
@@ -657,12 +709,12 @@
         <div class="goals" id="goals"></div>
         <div class="chips">
           <span>Lägg till:</span>
-          <button class="chip" data-goal="resa">✈️ Resa</button>
-          <button class="chip" data-goal="bolan">🏠 Kontantinsats bolån</button>
-          <button class="chip" data-goal="amort">🏦 Extra amortering</button>
-          <button class="chip" data-goal="buffert">🛟 Buffert</button>
-          <button class="chip" data-goal="bil">🚗 Bil</button>
-          <button class="chip" data-goal="annat">➕ Eget mål</button>
+          <button class="chip" data-goal="resa">${icon("suitcase")}Resa</button>
+          <button class="chip" data-goal="bolan">${icon("home")}Kontantinsats bolån</button>
+          <button class="chip" data-goal="amort">${icon("bank")}Extra amortering</button>
+          <button class="chip" data-goal="buffert">${icon("shield")}Buffert</button>
+          <button class="chip" data-goal="bil">${icon("car")}Bil</button>
+          <button class="chip" data-goal="annat">${icon("plus")}Eget mål</button>
         </div>
       </div>
       </div>
@@ -1117,10 +1169,10 @@
       if (g.target && g.monthly > 0 && (g.saved || 0) < g.target) {
         const months = Math.ceil((g.target - (g.saved || 0)) / g.monthly);
         when = months <= 12 ? `Målet nås ${monthName(shiftMonth(realMonthKey(), months))}` : `${kr(g.target - inYear)} kvar efter ett år`;
-      } else if (g.target && (g.saved || 0) >= g.target) when = "Redan klart 🎉";
+      } else if (g.target && (g.saved || 0) >= g.target) when = "Redan klart";
       else if (!g.monthly) when = "Inget månadssparande angivet";
       return `<div class="list-row">
-        <div>${esc(g.emoji)} ${esc(g.name || "Sparmål")}<small>${when}</small></div>
+        <div class="gl">${icon(goalIcon(g))}<span>${esc(g.name || "Sparmål")}<small>${when}</small></span></div>
         <div class="r">${kr(g.saved || 0)} → <b>${kr(inYear)}</b>${g.target ? `<small>av ${kr(g.target)}${reached ? " ✓" : ""}</small>` : ""}</div>
       </div>`;
     }).join("") : `<p class="hint">Inga sparmål ännu. Lägg till under fliken Sparmål.</p>`;
@@ -1286,12 +1338,12 @@
 
   // ---------- Sparmål ----------
   const GOAL_TEMPLATES = {
-    resa:    { emoji: "✈️", name: "Resa" },
-    bolan:   { emoji: "🏠", name: "Kontantinsats bolån" },
-    amort:   { emoji: "🏦", name: "Extra amortering" },
-    buffert: { emoji: "🛟", name: "Buffert" },
-    bil:     { emoji: "🚗", name: "Bil" },
-    annat:   { emoji: "⭐", name: "" },
+    resa:    { emoji: "✈️", icon: "suitcase", name: "Resa" },
+    bolan:   { emoji: "🏠", icon: "home", name: "Kontantinsats bolån" },
+    amort:   { emoji: "🏦", icon: "bank", name: "Extra amortering" },
+    buffert: { emoji: "🛟", icon: "shield", name: "Buffert" },
+    bil:     { emoji: "🚗", icon: "car", name: "Bil" },
+    annat:   { emoji: "⭐", icon: "star", name: "" },
   };
 
   function realMonthKey() { return monthKey(new Date()); }
@@ -1306,7 +1358,7 @@
 
   function addGoal(type) {
     const tpl = GOAL_TEMPLATES[type] || GOAL_TEMPLATES.annat;
-    const g = { id: uid(), emoji: tpl.emoji, name: tpl.name, target: 0, saved: 0, monthly: 0, date: "" };
+    const g = { id: uid(), emoji: tpl.emoji, icon: tpl.icon, name: tpl.name, target: 0, saved: 0, monthly: 0, date: "" };
     if (type === "buffert") {
       // Tumregel: ungefär tre månaders utgifter
       const month = state.months[current];
@@ -1330,7 +1382,7 @@
     if (!g.target) {
       text = "Fyll i hur mycket ni vill spara ihop.";
     } else if (remaining === 0) {
-      text = "🎉 Målet är nått!"; cls = "good";
+      text = `${icon("check")} Målet är nått!`; cls = "good";
     } else if (g.date) {
       const left = monthsBetween(realMonthKey(), g.date);
       if (left < 0) {
@@ -1340,7 +1392,7 @@
         if (!g.monthly) {
           text = `Spara <b>${kr(needed)}/mån</b> för att vara klara till ${monthName(g.date)}.`;
         } else if (g.monthly >= needed) {
-          text = `✓ Ni hinner i tid till ${monthName(g.date)}.`; cls = "good";
+          text = `${icon("check")} Ni hinner i tid till ${monthName(g.date)}.`; cls = "good";
         } else {
           text = `Ni behöver <b>${kr(needed)}/mån</b> för att hinna till ${monthName(g.date)} – höj med ${kr(needed - g.monthly)}.`; cls = "warn";
         }
@@ -1370,7 +1422,7 @@
     el.innerHTML = state.goals.map(g => `
       <div class="goal" data-goal-id="${g.id}">
         <div class="goal-top">
-          <input class="emoji" data-f="emoji" value="${esc(g.emoji)}" maxlength="4" title="Byt symbol">
+          <button type="button" class="gicon" title="Byt symbol" aria-label="Byt symbol">${icon(goalIcon(g))}</button>
           <input class="gname" data-f="name" value="${esc(g.name)}" placeholder="Vad sparar ni till?">
           <button class="del gdel" title="Ta bort sparmålet">×</button>
         </div>
@@ -1506,6 +1558,23 @@
   });
   app.addEventListener("click", e => {
     const gf = findGoal(e.target);
+    if (gf && e.target.closest(".gicon")) {
+      const open = gf.tile.querySelector(".icon-pick");
+      if (open) { open.remove(); return; }
+      const cur = goalIcon(gf.goal);
+      gf.tile.querySelector(".goal-top").insertAdjacentHTML("afterend",
+        `<div class="icon-pick">${GOAL_ICONS.map(n => `<button type="button" data-icon="${n}" class="${n === cur ? "on" : ""}" title="${ICON_NAMES[n]}" aria-label="${ICON_NAMES[n]}">${icon(n)}</button>`).join("")}</div>`);
+      return;
+    }
+    const pick = e.target.closest("[data-icon]");
+    if (gf && pick) {
+      gf.goal.icon = pick.dataset.icon;
+      save();
+      gf.tile.querySelector(".gicon").innerHTML = icon(gf.goal.icon);
+      pick.parentElement.remove();
+      renderYear();
+      return;
+    }
     if (gf && e.target.classList.contains("deposit")) {
       const g = gf.goal;
       g.saved = Math.min(g.target || Infinity, (g.saved || 0) + g.monthly);
@@ -1838,7 +1907,7 @@
         <div class="mhead"><h2 id="impTitle">Importera kontoutdrag</h2><button class="x" data-imp="close" aria-label="Stäng">×</button></div>
         <p class="hint">Ladda ner kontohändelserna från internetbanken och läs in filen här. Ni får se allt innan något sparas.</p>
         ${(() => { const sk = state.importSkip || {}; const keys = Object.keys(sk).filter(k => isSkip(sk[k]));
-          return keys.length ? `<p class="imp-skips">🙈 Hoppas alltid över: ${keys.map(k => esc(typeof sk[k] === "string" ? sk[k] : skipLabel(k))).join(", ")}. <button class="linkbtn" data-imp="forget">Glöm dessa</button></p>` : ""; })()}
+          return keys.length ? `<p class="imp-skips">${icon("eyeoff")} Hoppas alltid över: ${keys.map(k => esc(typeof sk[k] === "string" ? sk[k] : skipLabel(k))).join(", ")}. <button class="linkbtn" data-imp="forget">Glöm dessa</button></p>` : ""; })()}
         <div class="drop" id="impDrop">
           <p style="margin:0 0 10px"><b>Dra filen hit</b> eller</p>
           <button class="btn primary" data-imp="pick">Välj fil från datorn</button>
@@ -1881,12 +1950,12 @@
       <div class="mhead"><h2 id="impTitle">Kontrollera köpen</h2><button class="x" data-imp="close" aria-label="Stäng">×</button></div>
       ${items.length ? `<p class="hint" style="margin-bottom:8px">Hittade <b>${items.length} utgifter</b> mellan ${dayText(dates[0])} ${dates[0].slice(0, 4)} och ${dayText(dates[dates.length - 1])} ${dates[dates.length - 1].slice(0, 4)}. Ändra kategori där det behövs. Appen kommer ihåg det till nästa gång.</p>` : ""}
       <div class="imp-sum">
-        ${imp.incomeCount ? `<p>➕ ${imp.incomeCount === 1 ? "1 insättning" : imp.incomeCount + " insättningar"} (lön, återbetalningar m.m., totalt ${kr(imp.incomeSum)}) är inte utgifter och tas inte med.</p>` : ""}
-        ${billsN ? `<p>✅ ${billsN === 1 ? "1 räkning" : billsN + " räkningar"} känns igen och bockas av som betald${billsN === 1 ? "" : "a"}.</p>` : ""}
-        ${dups ? `<p>🔁 ${dups === 1 ? "1 köp finns redan inlagt och är avbockat" : dups + " köp finns redan inlagda och är avbockade"}, så att inget kommer med två gånger.</p>` : ""}
-        ${items.some(i => i.skipped) ? `<p>🙈 ${items.filter(i => i.skipped).length} hoppas över eftersom du valt det tidigare, till exempel Swish mellan er.</p>` : ""}
-        ${transfers ? `<p>↔️ ${transfers === 1 ? "1 rad ser ut som en överföring eller sparande och är avbockad. Bocka i den" : transfers + " rader ser ut som överföringar eller sparande och är avbockade. Bocka i dem"} om det är utgifter.</p>` : ""}
-        ${newMonths.length ? `<p>📅 ${newMonths.map(k => capital(monthName(k))).join(", ")} finns inte i budgeten än. Budgeten kopieras från närmaste månad så att köpen kan jämföras.</p>` : ""}
+        ${imp.incomeCount ? `<p>${icon("plus")}<span>${imp.incomeCount === 1 ? "1 insättning" : imp.incomeCount + " insättningar"} (lön, återbetalningar m.m., totalt ${kr(imp.incomeSum)}) är inte utgifter och tas inte med.</span></p>` : ""}
+        ${billsN ? `<p>${icon("check")}<span>${billsN === 1 ? "1 räkning" : billsN + " räkningar"} känns igen och bockas av som betald${billsN === 1 ? "" : "a"}.</span></p>` : ""}
+        ${dups ? `<p>${icon("repeat")}<span>${dups === 1 ? "1 köp finns redan inlagt och är avbockat" : dups + " köp finns redan inlagda och är avbockade"}, så att inget kommer med två gånger.</span></p>` : ""}
+        ${items.some(i => i.skipped) ? `<p>${icon("eyeoff")}<span>${items.filter(i => i.skipped).length} hoppas över eftersom du valt det tidigare, till exempel Swish mellan er.</span></p>` : ""}
+        ${transfers ? `<p>${icon("swap")}<span>${transfers === 1 ? "1 rad ser ut som en överföring eller sparande och är avbockad. Bocka i den" : transfers + " rader ser ut som överföringar eller sparande och är avbockade. Bocka i dem"} om det är utgifter.</span></p>` : ""}
+        ${newMonths.length ? `<p>${icon("calendar")}<span>${newMonths.map(k => capital(monthName(k))).join(", ")} finns inte i budgeten än. Budgeten kopieras från närmaste månad så att köpen kan jämföras.</span></p>` : ""}
       </div>
       <details class="imp-map" ${items.length ? "" : "open"}>
         <summary>Kolumner som lästes: datum = <b>${esc(colName(imp.det.cols.date))}</b>, text = <b>${imp.det.cols.text !== undefined ? esc(colName(imp.det.cols.text)) : "–"}</b>, belopp = <b>${esc(colName(imp.det.cols.amount))}</b></summary>
@@ -2012,6 +2081,10 @@
   // ---------- Hjälp och nyheter ----------
   // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
   const CHANGELOG = [
+    { v: 9, date: "2026-12-15", title: "Ikoner i stället för emojis", items: [
+      "Flikar, sparmål och importen har fått enhetliga linjeikoner.",
+      "Tryck på ikonen på ett sparmål för att välja en annan symbol.",
+    ] },
     { v: 8, date: "2026-12-15", title: "Ny design", items: [
       "Renare och lugnare utseende, med det viktigaste beloppet högst upp.",
       "Mörkt läge som följer inställningen i din telefon eller dator.",
