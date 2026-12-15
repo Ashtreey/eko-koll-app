@@ -441,6 +441,40 @@
   .gfields input[readonly] { background: var(--green-soft); border-color: transparent; color: var(--green); cursor: default; }
   .deposit[hidden] { display: none; }
   @media (max-width: 520px) { .acc { grid-template-columns: 36px minmax(0,1fr) 118px 30px; gap: 8px; } .acc-ic { width: 36px; height: 36px; } }
+  .calc-link { display: flex; align-items: center; gap: 8px; width: 100%; font: inherit; font-size: 14px; font-weight: 600; color: var(--green); background: var(--green-soft); border: 1px solid transparent; border-radius: 12px; padding: 9px 12px; cursor: pointer; text-align: left; }
+  .calc-link:hover { border-color: var(--green-line); }
+  .calc-link .ic { width: 17px; height: 17px; }
+  .modal.loan { max-width: 640px; }
+  .loan-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px 14px; margin: 6px 0 18px; }
+  @media (max-width: 520px) { .loan-grid { grid-template-columns: minmax(0,1fr); } }
+  .lf { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+  .lf span { color: var(--ink); font-weight: 600; }
+  .lf input, .lf select { border-color: var(--line); background: var(--field); color: var(--ink); font-size: 16px; }
+  .lf small { font-size: 12px; }
+  .loan-empty { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: var(--field); font-size: 15px; }
+  .loan-warn { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--red-soft); color: var(--red); font-size: 14px; }
+  .loan-warn .ic { width: 18px; height: 18px; margin-top: 1px; }
+  .loan-head { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; padding: 18px 20px; border-radius: 16px; color: #fff; background: radial-gradient(120% 90% at 100% 0%, var(--hero-glow), transparent 60%), linear-gradient(150deg, var(--hero-a), var(--hero-b)); }
+  .loan-head .k { font-size: 13px; color: rgba(255,255,255,.66); }
+  .loan-head .v { font-family: var(--head); font-size: clamp(24px, 4vw, 32px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .loan-head .v.pos { color: var(--hero-pos); }
+  .loan-head .v.neg { color: var(--hero-neg); }
+  .loan-head .s { font-size: 13px; color: rgba(255,255,255,.75); }
+  .loan-rows { margin: 14px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .loan-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .loan-rows small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .loan-rows .sum { font-weight: 700; border-bottom: 0; }
+  .loan-note { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .loan-h3 { font-family: var(--head); font-size: 15px; font-weight: 650; margin: 18px 0 6px; }
+  .loan-scen { display: grid; gap: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .loan-scen div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--field); }
+  .loan-scen .r small { color: var(--muted); }
+  .loan-scen .l { text-align: right; color: var(--green); font-weight: 600; }
+  .loan-scen div:nth-child(2) > span:nth-child(2), .loan-scen div > span:nth-child(2) { text-align: center; }
+  .loan-scen .neg .l { color: var(--red); }
+  .loan-scen span { white-space: nowrap; }
+  @media (max-width: 520px) { .loan-scen { font-size: 13px; } .loan-scen div { padding: 9px 10px; gap: 6px; } }
+  .loan-rules { font-size: 12px; color: var(--muted); margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
@@ -480,6 +514,7 @@
     <div class="backup-info" id="backupInfo"></div>
   </footer>
 </div>
+<div class="modal-bg" id="loanModal" hidden><div class="modal loan" role="dialog" aria-modal="true" aria-labelledby="loanTitle"></div></div>
 <div class="modal-bg" id="helpModal" hidden><div class="modal help" role="dialog" aria-modal="true" aria-labelledby="helpTitle"></div></div>
 <div class="modal-bg" id="impModal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitle"></div></div>
 
@@ -1436,6 +1471,7 @@
   function addGoal(type) {
     const tpl = GOAL_TEMPLATES[type] || GOAL_TEMPLATES.annat;
     const g = { id: uid(), emoji: tpl.emoji, icon: tpl.icon, name: tpl.name, target: 0, saved: 0, monthly: 0, date: "" };
+    if (type === "bolan") g.kind = "bolan";
     if (type === "buffert") {
       // Tumregel: ungefär tre månaders utgifter
       const month = state.months[current];
@@ -1512,6 +1548,7 @@
         </div>
         ${savingAccounts().length ? `<label class="glink">${icon("bank")}<span>Pengarna ligger på</span>
           <select data-f="account"><option value="">Inget konto valt</option>${savingAccounts().map(a => `<option value="${a.id}" ${g.account === a.id ? "selected" : ""}>${esc(a.name || accType(a.type).name)}</option>`).join("")}</select></label>` : ""}
+        ${isMortgageGoal(g) ? `<button type="button" class="calc-link" data-loan>${icon("home")}<span>Vad kostar lånet per månad?</span></button>` : ""}
         <div class="gprogress"><div></div></div>
         <div class="gpct"><span class="gp"></span><span class="gr"></span></div>
         <div class="gstatus"></div>
@@ -1734,6 +1771,128 @@
   // Tar man bort ett kopplat konto behåller målet senaste saldot som "sparat hittills".
   function goalSavedFrom(a) { const b = balanceAt(a, "9999-12"); return b ? b.v : 0; }
 
+  // ---------- Bolånekalkyl ----------
+  // Räknar bara på det ni själva skriver in. Regler från 1 april 2026:
+  // minst 10 % kontantinsats, amortering 2 % (lån > 70 % av priset) / 1 % (50–70 %),
+  // ränteavdrag 30 % upp till 100 000 kr ränta per person och år, 21 % över det.
+  function isMortgageGoal(g) {
+    return g.kind === "bolan" || goalIcon(g) === "home" || /kontantinsats|bolån|bostad|lägenhet|hus\b/i.test(g.name || "");
+  }
+  const loanModal = () => document.getElementById("loanModal");
+  let loanGoal = null;
+  function housingNow() {
+    const month = state.months[current] || state.months[latestMonthBefore(current)];
+    if (!month) return 0;
+    const boende = month.expenses.filter(r => r.cat === "boende" && r.amount);
+    const rent = boende.filter(r => /hyra|avgift|bolån|ränta|amort/i.test(r.name || ""));
+    return (rent.length ? rent : boende).reduce((s, r) => s + perMonth(r), 0);
+  }
+  function leftNow() {
+    const month = state.months[current] || state.months[latestMonthBefore(current)];
+    return month ? totals(month).left : 0;
+  }
+  function deductionYear(interestYear, persons) {
+    const cap = 100000 * persons;
+    return 0.30 * Math.min(interestYear, cap) + 0.21 * Math.max(0, interestYear - cap);
+  }
+  function loanCost(loan, ratePct, fee, persons, amortPct) {
+    const interestYear = loan * ratePct / 100;
+    const interest = interestYear / 12;
+    const deduction = deductionYear(interestYear, persons) / 12;
+    const amort = loan * amortPct / 100 / 12;
+    return { interest, deduction, amort, fee, total: interest - deduction + amort + fee };
+  }
+  function openLoan(g) {
+    loanGoal = g;
+    const L = g.loan = g.loan || {};
+    if (L.down === undefined) L.down = g.target || goalSaved(g) || 0;
+    if (L.now === undefined) L.now = Math.round(housingNow());
+    if (!L.persons) L.persons = 2;
+    const box = loanModal().querySelector(".modal");
+    const f = (id, label, val, ph, hint) => `<label class="lf"><span>${label}</span><input id="${id}" class="amount" inputmode="decimal" value="${val ? plainNum(val) : ""}" placeholder="${ph}">${hint ? `<small>${hint}</small>` : ""}</label>`;
+    box.innerHTML = `
+      <div class="mhead"><h2 id="loanTitle">Vad kostar lånet per månad?</h2><button class="x" data-loan-close aria-label="Stäng">×</button></div>
+      <p class="hint">Fyll i bostaden ni funderar på och räntan banken erbjuder. Allt räknas här i appen – inget hämtas utifrån.</p>
+      <div class="loan-grid">
+        ${f("loanPrice", "Pris på bostaden", L.price, "t.ex. 3 500 000")}
+        ${f("loanDown", "Kontantinsats", L.down, "0 kr", "Förvalt från sparmålet")}
+        ${f("loanRate", "Ränta (%)", L.rate, "t.ex. 3,5", "Den ränta banken erbjuder er")}
+        ${f("loanFee", "Avgift och drift per månad", L.fee, "t.ex. 4 500", "Månadsavgift, el, värme, försäkring")}
+        ${f("loanNow", "Boendekostnad idag per månad", L.now, "0 kr", "Det som försvinner när ni flyttar, t.ex. hyran")}
+        <label class="lf"><span>Antal som står på lånet</span><select id="loanPersons"><option value="1" ${L.persons === 1 ? "selected" : ""}>1 person</option><option value="2" ${L.persons !== 1 ? "selected" : ""}>2 personer</option></select><small>Påverkar ränteavdraget</small></label>
+      </div>
+      <div id="loanResult"></div>
+      <p class="loan-rules">Räknat enligt reglerna som gäller från 1 april 2026: minst 10 % kontantinsats. Amortering 2 % per år om lånet är mer än 70 % av priset, 1 % om det är 50–70 %. Ränteavdrag 30 % på räntor upp till 100 000 kr per person och år, 21 % på det som är över. Räntan sjunker lite i takt med att ni amorterar, så siffrorna gäller första året. Det här är en uppskattning – stäm alltid av med banken innan ni bestämmer er.</p>`;
+    loanModal().hidden = false;
+    renderLoanResult();
+    const first = document.getElementById(L.price ? "loanRate" : "loanPrice");
+    if (first) first.focus();
+  }
+  function closeLoan() { loanModal().hidden = true; loanGoal = null; }
+  function renderLoanResult() {
+    const el = document.getElementById("loanResult");
+    if (!el || !loanGoal) return;
+    const L = loanGoal.loan;
+    if (!L.price) { el.innerHTML = `<p class="loan-empty">Skriv in priset på bostaden så räknar vi.</p>`; return; }
+    const loan = Math.max(0, L.price - (L.down || 0));
+    const ltv = loan / L.price;
+    const minDown = Math.ceil(L.price * 0.10);
+    const amortPct = ltv > 0.70 ? 2 : ltv > 0.50 ? 1 : 0;
+    const warn = (L.down || 0) < minDown
+      ? `<p class="loan-warn">${icon("alert")}<span>Kontantinsatsen måste vara minst 10 % av priset, alltså <b>${kr(minDown)}</b>. Det fattas <b>${kr(minDown - (L.down || 0))}</b>.</span></p>` : "";
+    if (!L.rate) {
+      el.innerHTML = `${warn}<p class="loan-empty">Ni behöver låna <b>${kr(loan)}</b> (${Math.round(ltv * 100)} % av priset). Skriv in räntan så räknar vi ut vad det kostar per månad.</p>`;
+      return;
+    }
+    const c = loanCost(loan, L.rate, L.fee || 0, L.persons || 2, amortPct);
+    const left = leftNow() + (L.now || 0) - c.total;
+    const diff = c.total - (L.now || 0);
+    const rateTxt = r => nfInput.format(r) + " %";
+    const scen = [0, 1, 2].map(d => {
+      const x = loanCost(loan, L.rate + d, L.fee || 0, L.persons || 2, amortPct);
+      return { d, rate: L.rate + d, total: x.total, left: leftNow() + (L.now || 0) - x.total };
+    });
+    el.innerHTML = `${warn}
+      <div class="loan-head">
+        <div><div class="k">Boendekostnad per månad</div><div class="v">${kr(c.total)}</div>
+          <div class="s">${diff >= 0 ? `${kr(diff)} mer än idag` : `${kr(-diff)} mindre än idag`}</div></div>
+        <div><div class="k">Kvar att spara per månad</div><div class="v ${left < 0 ? "neg" : "pos"}">${kr(left)}</div>
+          <div class="s">Idag: ${kr(leftNow())}</div></div>
+      </div>
+      <div class="loan-rows">
+        <div><span>Lån</span><span>${kr(loan)} <small>${Math.round(ltv * 100)} % av priset</small></span></div>
+        <div><span>Ränta</span><span>${kr(c.interest)}</span></div>
+        <div><span>Ränteavdrag</span><span>−${kr(c.deduction)}</span></div>
+        <div><span>Amortering <small>${amortPct ? amortPct + " % per år" : "inget krav"}</small></span><span>${kr(c.amort)}</span></div>
+        <div><span>Avgift och drift</span><span>${kr(c.fee)}</span></div>
+        <div class="sum"><span>Totalt per månad</span><span>${kr(c.total)}</span></div>
+      </div>
+      ${c.amort ? `<p class="loan-note">Amorteringen på ${kr(c.amort)} är egentligen ett sparande – ni betalar av på lånet och äger en större del av bostaden.</p>` : ""}
+      <h3 class="loan-h3">Om räntan går upp</h3>
+      <div class="loan-scen">${scen.map(x => `<div class="${x.left < 0 ? "neg" : ""}">
+        <span class="r">${rateTxt(x.rate)}${x.d ? ` <small>+${x.d}</small>` : ` <small>nu</small>`}</span>
+        <span>${kr(x.total)}/mån</span>
+        <span class="l">${x.left < 0 ? `${kr(-x.left)} back` : `${kr(x.left)} kvar`}</span></div>`).join("")}</div>`;
+  }
+  loanModal().addEventListener("input", e => {
+    if (!loanGoal) return;
+    const L = loanGoal.loan, id = e.target.id;
+    const map = { loanPrice: "price", loanDown: "down", loanRate: "rate", loanFee: "fee", loanNow: "now" };
+    if (map[id]) L[map[id]] = parseAmount(e.target.value);
+    if (id === "loanPersons") L.persons = Number(e.target.value);
+    save(); renderLoanResult();
+  });
+  loanModal().addEventListener("focusout", e => {
+    if (!loanGoal || !e.target.classList.contains("amount")) return;
+    const map = { loanPrice: "price", loanDown: "down", loanRate: "rate", loanFee: "fee", loanNow: "now" };
+    const v = loanGoal.loan[map[e.target.id]];
+    e.target.value = v ? plainNum(v) : "";
+  });
+  loanModal().addEventListener("click", e => {
+    if (e.target === loanModal() || e.target.closest("[data-loan-close]")) closeLoan();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !loanModal().hidden) closeLoan(); });
+
   // ---------- Budgetvarning ----------
   // Rörliga utgifter (mat, nöje, fickpengar …) jämförs med det ni har köpt för hittills.
   // Räkningar räknas inte – de bockas av i checklistan.
@@ -1919,6 +2078,7 @@
   });
   app.addEventListener("click", e => {
     const gf = findGoal(e.target);
+    if (gf && e.target.closest("[data-loan]")) { openLoan(gf.goal); return; }
     if (gf && e.target.closest(".gicon")) {
       const open = gf.tile.querySelector(".icon-pick");
       if (open) { open.remove(); return; }
@@ -2442,6 +2602,10 @@
   // ---------- Hjälp och nyheter ----------
   // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
   const CHANGELOG = [
+    { v: 12, date: "2026-12-15", title: "Bolånekalkyl", items: [
+      "I sparmålet Kontantinsats bolån finns nu knappen Vad kostar lånet per månad?",
+      "Skriv in pris, kontantinsats och ränta, så räknar appen ut ränta, ränteavdrag, amortering och hur mycket ni har kvar att spara – även om räntan går upp.",
+    ] },
     { v: 11, date: "2026-12-15", title: "Konton och förmögenhet", items: [
       "Under Sparmål kan ni lägga in era konton (sparkonto, buffert, ISK, lån …) och skriva in saldot en gång i månaden.",
       "Ni ser er förmögenhet, hur mycket den ändrats sedan förra månaden och ett diagram över hur den växer.",
@@ -2544,7 +2708,7 @@
           <h3>Flikarna</h3>
           <p><b>Budget</b>: planen för månaden. Inkomster, utgifter och hur ofta fakturorna kommer. Bocka i <b>Räkning</b> på det som ska synas i checklistan under Faktiskt.</p>
           <p><b>Faktiskt</b>: det som faktiskt händer. Bocka av räkningar när de är betalda, skriv in köp eller läs in kontoutdraget. Under <b>Budget mot verklighet</b> ser ni om ni håller budgeten.</p>
-          <p><b>Sparmål</b>: spara till en resa, kontantinsats, buffert eller annat. Ni ser hur långt ni kommit och när ni är framme. Längre ner finns <b>Konton och förmögenhet</b>, där ni skriver in saldot på era konton en gång i månaden och ser hur det växer. Ett sparmål kan kopplas till ett konto, så räknas "Sparat hittills" ut från saldot.</p>
+          <p><b>Sparmål</b>: spara till en resa, kontantinsats, buffert eller annat. Ni ser hur långt ni kommit och när ni är framme. Längre ner finns <b>Konton och förmögenhet</b>, där ni skriver in saldot på era konton en gång i månaden och ser hur det växer. Ett sparmål kan kopplas till ett konto, så räknas "Sparat hittills" ut från saldot. Sparar ni till en kontantinsats finns knappen <b>Vad kostar lånet per månad?</b> i sparmålet, med en bolånekalkyl.</p>
           <p><b>Året</b>: en prognos för de kommande 12 månaderna, med vilka månader som blir tunga och hur sparandet växer.</p>
         </section>
         <section id="help-tips">

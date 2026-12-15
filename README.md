@@ -49,6 +49,7 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Välj en egen ikon för varje mål, till exempel resväska, hus eller bil
 - Lägg in era konton (sparkonto, buffert, ISK, lån) och se förmögenheten växa månad för månad
 - Koppla ett sparmål till ett konto, så hämtas det sparade beloppet från saldot
+- Bolånekalkyl i sparmålet för kontantinsats: ränta, ränteavdrag, amortering och vad som blir kvar, även om räntan går upp
 
 ### Året
 - Prognos för de kommande 12 månaderna
