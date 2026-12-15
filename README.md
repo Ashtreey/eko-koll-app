@@ -38,6 +38,7 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Räkningar bockas av automatiskt
 - Lön, överföringar och sparande räknas inte som utgifter
 - Inga dubbletter om man läser in samma utdrag två gånger
+- Kommer ihåg rader ni bockar ur, till exempel Swish mellan er två, och hoppar över dem nästa gång
 
 ### 🎯 Sparmål
 - Spara till en resa, kontantinsats, extra amortering, buffert, bil eller eget mål
