@@ -60,6 +60,6 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 ### 🔒 Tryggt och enkelt
 - Gratis och ingen inloggning
 - Era siffror sparas bara i er egen enhet, ingen annan kan se dem
-- Fungerar i mobilen och på datorn
+- Fungerar i mobilen och på datorn, med mörkt läge som följer telefonens inställning
 - Säkerhetskopia med ett klick, och påminnelse en gång i månaden
 - Inbyggd hjälp-guide med vanliga frågor, och nyheter som visas när appen har uppdaterats
