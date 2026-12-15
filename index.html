@@ -172,6 +172,31 @@
   .linkbtn { border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
   .imp-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 14px; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
+  .head-right { display: flex; align-items: center; gap: 8px; }
+  .help-top { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font-size: 18px; font-weight: 700; color: var(--blue); cursor: pointer; }
+  .help-top:hover { background: var(--bg); }
+  .news-banner { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; background: var(--green-soft); border: 1px solid #c7e3cf; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px; }
+  .news-banner[hidden] { display: none; }
+  .news-banner .nb-text { flex: 1 1 320px; font-size: 15px; }
+  .news-banner ul { margin: 4px 0 2px; padding-left: 20px; }
+  .news-banner .btn { font-size: 14px; padding: 8px 14px; }
+  .modal.help { max-width: 680px; }
+  .help-nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .help-nav button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
+  .help-nav button:hover { border-color: var(--blue); }
+  .help-body { max-height: 66vh; overflow-y: auto; padding-right: 6px; font-size: 15px; }
+  .help-body section { padding: 6px 0 14px; border-bottom: 1px solid var(--line); }
+  .help-body section:last-child { border-bottom: 0; }
+  .help-body h3 { font-size: 16px; margin: 8px 0 6px; }
+  .help-body p { margin: 6px 0; }
+  .help-body ol, .help-body ul { margin: 6px 0; padding-left: 22px; }
+  .help-body li { margin: 4px 0; }
+  .help-body details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 6px 0; }
+  .help-body summary { cursor: pointer; font-weight: 600; }
+  .help-body details p { color: var(--muted); }
+  .cl { margin: 8px 0 12px; }
+  .cl-head { display: flex; justify-content: space-between; gap: 10px; }
+  .cl-head span { color: var(--muted); font-size: 13px; }
   .backup-info { width: 100%; text-align: right; font-size: 12px; }
   .backup-banner { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; background: #fdf3dc; border: 1px solid #ecd9a6; border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px; }
   .backup-banner[hidden] { display: none; }
@@ -269,13 +294,17 @@
 <div class="wrap">
   <header>
     <h1>Eko-koll <span>Vår hushållsbudget – hur mycket kan vi spara?</span></h1>
-    <div class="month-nav">
-      <button id="prev" title="Föregående månad">‹</button>
-      <div class="label" id="monthLabel"></div>
-      <button id="next" title="Nästa månad">›</button>
+    <div class="head-right">
+      <div class="month-nav">
+        <button id="prev" title="Föregående månad">‹</button>
+        <div class="label" id="monthLabel"></div>
+        <button id="next" title="Nästa månad">›</button>
+      </div>
+      <button class="help-top" id="helpBtnTop" title="Hjälp och guide" aria-label="Hjälp">?</button>
     </div>
   </header>
 
+  <div class="news-banner" id="newsBanner" role="status" hidden></div>
   <div class="backup-banner" id="backupBanner" role="status" hidden></div>
   <div id="app"></div>
 
@@ -286,6 +315,7 @@
       <input id="nameB" aria-label="Namn person 2">
     </div>
     <div class="btns">
+      <button class="btn ghost" id="helpBtn">❓ Hjälp</button>
       <button class="btn ghost" id="exportBtn" title="Spara all data som en fil, t.ex. för backup eller för att flytta till en annan dator">Spara säkerhetskopia</button>
       <button class="btn ghost" id="importBtn" title="Läs in en tidigare sparad säkerhetskopia">Öppna säkerhetskopia</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
@@ -293,6 +323,7 @@
     <div class="backup-info" id="backupInfo"></div>
   </footer>
 </div>
+<div class="modal-bg" id="helpModal" hidden><div class="modal help" role="dialog" aria-modal="true" aria-labelledby="helpTitle"></div></div>
 <div class="modal-bg" id="impModal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitle"></div></div>
 
 <script>
@@ -448,6 +479,7 @@
     document.getElementById("nameA").value = state.names.a;
     document.getElementById("nameB").value = state.names.b;
     renderBackup();
+    renderNews();
 
     const month = state.months[current];
     if (!month) return renderEmpty();
@@ -1126,6 +1158,7 @@
             några vanliga utgifter som förslag – ni fyller bara i beloppen.
           </p>
           <div class="btn-row"><button class="btn primary" id="startBtn">Kom igång</button></div>
+          <p class="hint" style="margin-top:12px">Osäker på hur det fungerar? <button class="linkbtn" onclick="document.getElementById('helpBtn').click()">Läs den korta guiden</button></p>
         ` : `
           <h2>${capital(monthName(current))} är inte ifylld ännu</h2>
           <p class="hint">De flesta inkomster och utgifter är samma varje månad – kopiera och justera det som skiljer.</p>
@@ -1886,6 +1919,138 @@
     else if (t.dataset.col) { imp.det.cols[t.dataset.col] = +t.value; buildItems(); renderImport(); }
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && imp) closeImport(); });
+
+  // ---------- Hjälp och nyheter ----------
+  // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
+  const CHANGELOG = [
+    { v: 7, date: "2026-12-15", title: "Hjälp och nyheter", items: [
+      "Ny knapp ❓ Hjälp med en guide, tips och svar på vanliga frågor.",
+      "När appen har uppdaterats visas vad som är nytt, som här.",
+    ] },
+    { v: 6, date: "2026-12-15", title: "Kommer ihåg Swish mellan er", items: [
+      "När du bockar ur en rad vid import, till exempel Swish till din partner, kan appen hoppa över den automatiskt nästa gång.",
+    ] },
+    { v: 5, date: "2026-12-15", title: "Importera kontoutdrag", items: [
+      "Läs in kontoutdraget från banken (CSV, Excel eller inklistrat) under fliken Faktiskt.",
+      "Köpen sorteras i kategorier automatiskt och räkningar bockas av.",
+      "Dubbletter, lön och överföringar tas inte med.",
+    ] },
+    { v: 4, date: "2026-12-15", title: "Påminnelse om säkerhetskopia", items: [
+      "Appen påminner er en gång i månaden om att spara en säkerhetskopia.",
+    ] },
+    { v: 3, date: "2026-12-15", title: "Årsprognos, fickpengar och räkningar", items: [
+      "Fliken Året visar en prognos för de kommande 12 månaderna.",
+      "Ny kategori: Fickpengar.",
+      "Kryssrutan Räkning styr vilka utgifter som syns i checklistan.",
+    ] },
+    { v: 2, date: "2026-12-15", title: "Sparmål, fakturor och faktiska utgifter", items: [
+      "Sparmål för till exempel resa, kontantinsats eller buffert.",
+      "Fakturor som kommer var 3:e månad, halvårsvis eller årsvis.",
+      "Fliken Faktiskt för att föra in vad ni faktiskt har betalat.",
+    ] },
+    { v: 1, date: "2026-12-15", title: "Första versionen", items: [
+      "Inkomster, utgifter och hur mycket som blir kvar att spara varje månad.",
+    ] },
+  ];
+  const APP_VERSION = CHANGELOG[0].v;
+  // Användare från innan nyheterna fanns har redan sett version 5 (då länken delades).
+  const ASSUMED_SEEN = 5;
+
+  function unseenNews() {
+    const seen = state.seenVersion ?? ASSUMED_SEEN;
+    return CHANGELOG.filter(c => c.v > seen);
+  }
+  function renderNews() {
+    const box = document.getElementById("newsBanner");
+    if (!hasData() && state.seenVersion !== APP_VERSION) { state.seenVersion = APP_VERSION; save(); }
+    const news = unseenNews();
+    box.hidden = !news.length;
+    if (!news.length) return;
+    const items = news.flatMap(c => c.items);
+    box.innerHTML = `<div class="nb-text"><strong>🎉 Nytt i appen</strong>
+        <ul>${items.slice(0, 4).map(i => `<li>${esc(i)}</li>`).join("")}</ul>
+        ${items.length > 4 ? `<p class="hint" style="margin:0">… och ${items.length - 4} saker till.</p>` : ""}</div>
+      <div class="bb-btns">
+        <button class="btn primary" data-news="ok">Okej!</button>
+        <button class="btn ghost" data-news="all">Se alla nyheter</button>
+      </div>`;
+  }
+  document.getElementById("newsBanner").addEventListener("click", e => {
+    const b = e.target.closest("[data-news]");
+    if (!b) return;
+    state.seenVersion = APP_VERSION; save();
+    document.getElementById("newsBanner").hidden = true;
+    if (b.dataset.news === "all") openHelp("nytt");
+  });
+
+  function dateLong(d) { const [y, m, dd] = d.split("-").map(Number); return `${dd} ${MONTHS[m - 1]} ${y}`; }
+  const helpModal = () => document.getElementById("helpModal");
+  function openHelp(section) {
+    const box = helpModal().querySelector(".modal");
+    box.innerHTML = `
+      <div class="mhead"><h2 id="helpTitle">❓ Hjälp</h2><button class="x" data-help="close" aria-label="Stäng">×</button></div>
+      <nav class="help-nav">
+        <button data-goto="start">Kom igång</button><button data-goto="flikar">Flikarna</button><button data-goto="tips">Tips</button><button data-goto="fragor">Vanliga frågor</button><button data-goto="nytt">Vad är nytt</button>
+      </nav>
+      <div class="help-body">
+        <section id="help-start">
+          <h3>🚀 Kom igång</h3>
+          <ol>
+            <li>Tryck <b>Kom igång</b>. När en ny månad börjar trycker ni i stället <b>Kopiera från förra månaden</b>.</li>
+            <li>Skriv in era <b>inkomster</b>: lön efter skatt, alltså det som faktiskt kommer in på kontot.</li>
+            <li>Skriv in era <b>utgifter</b>. Det finns förslag, så ni fyller bara i beloppen. Tryck × på det som inte gäller er.</li>
+            <li>Högst upp ser ni direkt <b>hur mycket som blir kvar att spara</b> varje månad.</li>
+          </ol>
+          <p>Ändra era namn längst ner på sidan.</p>
+        </section>
+        <section id="help-flikar">
+          <h3>🗂️ Flikarna</h3>
+          <p><b>📋 Budget</b>: planen för månaden. Inkomster, utgifter och hur ofta fakturorna kommer. Bocka i <b>Räkning</b> på det som ska synas i checklistan under Faktiskt.</p>
+          <p><b>📒 Faktiskt</b>: det som faktiskt händer. Bocka av räkningar när de är betalda, skriv in köp eller läs in kontoutdraget. Under <b>Budget mot verklighet</b> ser ni om ni håller budgeten.</p>
+          <p><b>🎯 Sparmål</b>: spara till en resa, kontantinsats, buffert eller annat. Ni ser hur långt ni kommit och när ni är framme.</p>
+          <p><b>📅 Året</b>: en prognos för de kommande 12 månaderna, med vilka månader som blir tunga och hur sparandet växer.</p>
+        </section>
+        <section id="help-tips">
+          <h3>💡 Tips</h3>
+          <ul>
+            <li><b>Ny månad?</b> Gå dit med pilen högst upp och tryck <b>Kopiera från förra månaden</b>. Ändra sedan bara det som skiljer.</li>
+            <li><b>Faktura var 3:e månad eller en gång om året?</b> Välj hur ofta under utgiften. Appen räknar ut hur mycket ni ska lägga undan per månad.</li>
+            <li><b>Läs in kontoutdraget</b> under Faktiskt i stället för att skriva in köp för hand. Ladda ner kontohändelserna från internetbanken (CSV eller Excel). Det är enklast på datorn.</li>
+            <li><b>Swish mellan er?</b> Bocka ur raden vid importen och låt "Hoppa alltid över" vara ikryssad, så räknas den aldrig som en utgift.</li>
+            <li><b>Lägg appen på hemskärmen</b> i mobilen. iPhone: dela-knappen i Safari → Lägg till på hemskärmen. Android: de tre prickarna i Chrome → Lägg till på startskärmen.</li>
+            <li><b>Spara en säkerhetskopia</b> ibland med knappen längst ner. Appen påminner er en gång i månaden.</li>
+          </ul>
+        </section>
+        <section id="help-fragor">
+          <h3>🤔 Vanliga frågor</h3>
+          <details><summary>Var sparas mina siffror?</summary><p>Bara i webbläsaren på den telefon eller dator där ni skriver in dem. Ingenting skickas till internet.</p></details>
+          <details><summary>Kan någon annan se min ekonomi?</summary><p>Nej. Alla som använder appen har sina egna siffror i sin egen enhet. Det enda undantaget är om ni delar samma telefon eller dator och samma webbläsare.</p></details>
+          <details><summary>Jag ska byta telefon eller dator. Hur får jag med mig allt?</summary><p>Tryck <b>Spara säkerhetskopia</b> längst ner. Flytta filen till den nya enheten, till exempel via mejl, AirDrop eller iCloud. Öppna appen där och tryck <b>Öppna säkerhetskopia</b>.</p></details>
+          <details><summary>Mina siffror är borta!</summary><p>Kontrollera att ni använder samma webbläsare som förut och att ni inte surfar i privat läge. Har webbläsarens data rensats kan ni läsa in senaste säkerhetskopian med <b>Öppna säkerhetskopia</b>.</p></details>
+          <details><summary>Vad betyder sparkvot?</summary><p>Hur stor del av inkomsten som blir över. Tjänar ni 40 000 kr och har 8 000 kr kvar är sparkvoten 20 %.</p></details>
+          <details><summary>Varför står en faktura på 2 700 kr som 900 kr/mån?</summary><p>Om den kommer var 3:e månad delar appen upp den på tre månader. Lägger ni undan 900 kr varje månad finns pengarna när fakturan kommer. Under Faktiskt räknas hela beloppet den månad fakturan ska betalas.</p></details>
+          <details><summary>Vad är skillnaden mellan Budget och Faktiskt?</summary><p>Budget är planen: vad ni räknar med. Faktiskt är verkligheten: vad ni har betalat och handlat. Jämförelsen visar om ni håller planen.</p></details>
+          <details><summary>Kostar appen något?</summary><p>Nej, den är gratis och det behövs ingen inloggning.</p></details>
+        </section>
+        <section id="help-nytt">
+          <h3>🎉 Vad är nytt</h3>
+          ${CHANGELOG.map(c => `<div class="cl"><div class="cl-head"><b>${esc(c.title)}</b><span>${dateLong(c.date)}</span></div><ul>${c.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}
+        </section>
+      </div>`;
+    helpModal().hidden = false;
+    if (section) { const el = document.getElementById("help-" + section); if (el) el.scrollIntoView({ block: "start" }); }
+    else box.querySelector(".help-body").scrollTop = 0;
+  }
+  function closeHelp() { helpModal().hidden = true; }
+  helpModal().addEventListener("click", e => {
+    if (e.target === helpModal()) return closeHelp();
+    if (e.target.closest("[data-help=close]")) return closeHelp();
+    const g = e.target.closest("[data-goto]");
+    if (g) document.getElementById("help-" + g.dataset.goto).scrollIntoView({ block: "start", behavior: "smooth" });
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !helpModal().hidden) closeHelp(); });
+  document.getElementById("helpBtn").onclick = () => openHelp();
+  document.getElementById("helpBtnTop").onclick = () => openHelp();
 
   // ---------- Påminnelse om säkerhetskopia ----------
   const BACKUP_DAYS = 30;

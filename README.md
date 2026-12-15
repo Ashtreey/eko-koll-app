@@ -62,3 +62,4 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Era siffror sparas bara i er egen enhet, ingen annan kan se dem
 - Fungerar i mobilen och på datorn
 - Säkerhetskopia med ett klick, och påminnelse en gång i månaden
+- Inbyggd hjälp-guide med vanliga frågor, och nyheter som visas när appen har uppdaterats
