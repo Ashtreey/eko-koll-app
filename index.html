@@ -111,9 +111,25 @@
   @media (max-width: 520px) { .card { padding: 18px; } }
 
   /* Resultat */
-  .result { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr); gap: 18px; margin-bottom: 22px; }
-  @media (max-width: 860px) { .result { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .result .big { grid-column: 1 / -1; } }
-  @media (max-width: 480px) { .result { gap: 12px; } .result .stat { padding: 16px; } .stat .v { font-size: 23px; } .big { padding: 24px; } }
+  .result { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(0,1fr); gap: 18px; margin-bottom: 22px; }
+  .kpis { display: flex; flex-direction: column; padding: 6px 24px; }
+  .kpi { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 14px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .kpi:last-child { border-bottom: 0; }
+  .kpi .k { font-size: 13px; color: var(--muted); }
+  .kpi .v { font-family: var(--head); font-size: 25px; font-weight: 650; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px; }
+  .kpi .s { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  @media (max-width: 860px) {
+    .result { grid-template-columns: minmax(0,1fr); }
+    .kpis { flex-direction: row; padding: 4px 0; }
+    .kpi { padding: 14px 20px; border-bottom: 0; border-right: 1px solid var(--line); }
+    .kpi:last-child { border-right: 0; }
+  }
+  @media (max-width: 560px) {
+    .result { gap: 12px; } .big { padding: 24px; }
+    .kpi { padding: 12px 12px; }
+    .kpi .v { font-size: 18px; }
+    .kpi .s { display: none; }
+  }
   .big { position: relative; overflow: hidden; padding: 28px; border-radius: 22px; color: #fff;
     background: radial-gradient(120% 90% at 100% 0%, var(--hero-glow), transparent 60%), linear-gradient(150deg, var(--hero-a), var(--hero-b));
     box-shadow: 0 18px 40px -22px rgba(8,21,15,.65); }
@@ -134,6 +150,25 @@
   .row { display: grid; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .row.inc { grid-template-columns: minmax(0,1fr) 120px 110px 36px; }
   .row.exp { display: block; padding: 8px 0; }
+  .exp-sum { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; font: inherit; font-size: 12.5px; color: var(--muted); padding: 1px 10px 2px; margin-top: -3px; cursor: pointer; text-align: left; border-radius: 8px; }
+  .exp-sum:hover { color: var(--ink); background: var(--field); }
+  .exp-sum .es-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .exp-sum .permonth { white-space: nowrap; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .exp-sum .permonth:not(:empty)::before { content: "· "; }
+  .exp-sum .es-chev { width: 15px; height: 15px; flex: none; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+  .exp-sum[aria-expanded="true"] .es-chev { transform: rotate(180deg); }
+  .exp-meta { padding: 8px 4px 2px; }
+  @media (max-width: 560px) {
+    .exp-main { grid-template-columns: minmax(0,1fr) 96px 30px; }
+    .exp-sum { flex-wrap: wrap; row-gap: 0; }
+    .exp-sum .es-txt { white-space: normal; }
+    .exp-sum .permonth { flex: none; }
+  }
+  .exp-meta[hidden] { display: none; }
+  /* Budget: inkomster + kategorier + historik till vänster, utgifter till höger */
+  .budget-grid { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "inc exp" "cats exp" "hist exp"; align-items: start; }
+  .b-inc { grid-area: inc; } .b-exp { grid-area: exp; } .b-cats { grid-area: cats; } .b-hist { grid-area: hist; }
+  @media (max-width: 900px) { .budget-grid { grid-template-columns: minmax(0,1fr); grid-template-rows: none; grid-template-areas: "inc" "exp" "cats" "hist"; } }
   .exp-main { display: grid; grid-template-columns: minmax(0,1fr) 120px 36px; gap: 8px; align-items: center; }
   .exp-meta { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-top: -2px; }
   .exp-meta select { width: auto; padding: 3px 6px; font-size: 13px; }
@@ -157,6 +192,8 @@
   .periodic-box td:first-child, .periodic-box th:first-child { text-align: left; }
   .periodic-box tfoot td { border-bottom: 0; font-weight: 700; }
   .periodic-box p { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .periodic-box td, .periodic-box th { white-space: nowrap; }
+  @media (max-width: 520px) { .periodic-box td:nth-child(2), .periodic-box th:nth-child(2), .periodic-box td:nth-child(3), .periodic-box th:nth-child(3) { display: none; } .periodic-box td:first-child { white-space: normal; } }
   @media (max-width: 520px) {
     .row.inc { grid-template-columns: minmax(0,1fr) 110px 36px; }
     .row select { grid-column: 1 / 2; grid-row: 2; }
@@ -350,7 +387,8 @@
   .alloc { font-size: 14px; padding: 12px 16px; border-radius: 12px; background: var(--field); margin: 4px 0 18px; }
   .alloc.over { background: var(--red-soft); color: var(--red); }
   .alloc b { font-variant-numeric: tabular-nums; }
-  .goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+  .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; }
+  .gfields select { min-width: 0; border-color: var(--line); background: var(--field); color: var(--ink); padding: 7px 10px; font-size: 15px; }
   .goal { border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .goal-top { display: grid; grid-template-columns: 44px minmax(0,1fr) 36px; gap: 8px; align-items: center; }
   .gicon { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 12px; background: var(--green-soft); color: var(--green); cursor: pointer; transition: border-color .15s; }
@@ -437,6 +475,7 @@
   .acc-chart-title { font-family: var(--head); font-size: 15px; font-weight: 650; margin: 22px 0 6px; }
   .glink { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
   .glink .ic { width: 16px; height: 16px; }
+  @media (max-width: 520px) { .goal { padding: 14px; } .goal-top .gname { font-size: 16px; } }
   .glink select { width: auto; flex: 1; min-width: 0; border-color: var(--line); background: var(--field); color: var(--ink); font-size: 13px; padding: 5px 8px; }
   .gfields input[readonly] { background: var(--green-soft); border-color: transparent; color: var(--green); cursor: default; }
   .deposit[hidden] { display: none; }
@@ -719,15 +758,15 @@
         <button class="tab ${tab === "year" ? "active" : ""}" data-tab="year">${icon("calendar")}Året</button>
       </div>
       <div data-pane="budget" ${tab !== "budget" ? "hidden" : ""}>
-      <div class="grid two">
-        <div class="card">
+      <div class="budget-grid">
+        <div class="card b-inc">
           <h2>Det som kommer in</h2>
           <p class="hint">Lön efter skatt (det som faktiskt hamnar på kontot), barnbidrag, m.m.</p>
           <div id="incomes"></div>
           <button class="add" data-add="income">+ Lägg till inkomst</button>
           <div class="total"><span>Summa inkomster</span><span id="incTotal"></span></div>
         </div>
-        <div class="card">
+        <div class="card b-exp">
           <h2>Det som går ut</h2>
           <p class="hint">Allt ni betalar en vanlig månad. Lämna tomt om något inte gäller er.</p>
           <div id="expenses"></div>
@@ -735,14 +774,12 @@
           <div class="total"><span>Summa utgifter per månad</span><span id="expTotal"></span></div>
           <div class="periodic-note" id="periodicNote"></div>
         </div>
-      </div>
-      <div class="grid two section">
-        <div class="card">
+        <div class="card b-cats">
           <h2>Vart går pengarna?</h2>
           <p class="hint">Utgifterna per månad, sorterade efter kategori.</p>
           <div class="bars" id="catBars"></div>
         </div>
-        <div class="card">
+        <div class="card b-hist">
           <h2>Sparande månad för månad</h2>
           <p class="hint">Klicka på en stapel för att gå till den månaden.</p>
           <div id="history"></div>
@@ -896,7 +933,7 @@
 
     app.querySelectorAll("[data-add]").forEach(btn => btn.addEventListener("click", () => {
       if (btn.dataset.add === "income") month.incomes.push({ id: uid(), name: "", who: "a", amount: 0 });
-      else month.expenses.push({ id: uid(), name: "", cat: "ovrigt", amount: 0, every: 1, start: monthNum(current) });
+      else { const id = uid(); openExp.add(id); month.expenses.push({ id, name: "", cat: "ovrigt", amount: 0, every: 1, start: monthNum(current) }); }
       save();
       renderRows();
       renderSummary();
@@ -930,7 +967,8 @@
           <input class="amount" inputmode="decimal" value="${plainNum(r.amount)}" placeholder="0 kr">
           <button class="del" title="Ta bort">×</button>
         </div>
-        <div class="exp-meta">
+        <button type="button" class="exp-sum" aria-expanded="${openExp.has(r.id)}" title="Ändra kategori, hur ofta och räkning">${expSummary(r)}</button>
+        <div class="exp-meta" ${openExp.has(r.id) ? "" : "hidden"}>
           <select class="cat" title="Kategori">
             ${CATEGORIES.map(c => `<option value="${c.id}" ${r.cat === c.id ? "selected" : ""}>${c.name}</option>`).join("")}
           </select>
@@ -938,19 +976,28 @@
             ${FREQS.map(f => `<option value="${f.every}" ${every(r) === f.every ? "selected" : ""}>${f.name}</option>`).join("")}
           </select>
           ${every(r) > 1 ? `
-            <span class="due-lbl">första gången i</span>
+            <span class="due-lbl">från</span>
             <select class="start" title="Vilken månad kommer fakturan? (${dueMonthsText(r)})">
               ${MONTHS.map((m, i) => `<option value="${i + 1}" ${(r.start || 1) === i + 1 ? "selected" : ""}>${m}</option>`).join("")}
             </select>` : ""}
           <label class="billtog ${isBill(r) ? "on" : ""}" title="Bocka i om det är en räkning ni betalar varje gång den kommer (t.ex. hyra, förskola, lån). Den dyker då upp i checklistan under fliken Faktiskt. Bocka ur för rörliga utgifter som mat och nöje, som ni loggar som köp."><input type="checkbox" class="billcb" ${isBill(r) ? "checked" : ""}>Räkning</label>
-          <span class="permonth">${permonthText(r)}</span>
         </div>
       </div>`).join("") || `<p class="hint">Inga utgifter ännu.</p>`;
   }
 
+  // Vilka utgiftsrader som är utfällda (bara i minnet, inte sparat)
+  const openExp = new Set();
+  function expSummary(r) {
+    const c = CATEGORIES.find(c => c.id === r.cat);
+    const f = FREQS.find(f => f.every === every(r));
+    const parts = [c ? c.name : "Övrigt", (f ? f.name : "Varje månad") + (every(r) > 1 ? ` från ${MONTHS_SHORT[(r.start || 1) - 1]}` : "")];
+    if (isBill(r)) parts.push("Räkning");
+    return `<span class="es-txt">${parts.map(esc).join(" · ")}</span><span class="permonth">${permonthText(r)}</span><svg class="es-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  }
+
   function permonthText(r) {
     if (every(r) === 1 || !r.amount) return "";
-    return `= ${kr(perMonth(r))}/mån · betalas ${dueMonthsText(r)}`;
+    return `${kr(perMonth(r))}/mån`;
   }
 
   function renderSummary() {
@@ -1006,15 +1053,22 @@
         ${goalLine(t)}
         <ul class="alerts" id="alerts" hidden></ul>
       </div>
-      <div class="card stat">
-        <div class="k">Inkomster</div>
-        <div class="v">${kr(t.inc)}</div>
-        <div class="s">${incSub || "&nbsp;"}</div>
-      </div>
-      <div class="card stat">
-        <div class="k">Sparkvot</div>
-        <div class="v">${t.inc > 0 ? rate + " %" : "–"}</div>
-        <div class="s">Andel av inkomsten som blir över. ${rateComment(rate, t.inc)}</div>
+      <div class="card kpis">
+        <div class="kpi">
+          <div class="k">Inkomster</div>
+          <div class="v">${kr(t.inc)}</div>
+          <div class="s">${incSub || "&nbsp;"}</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Utgifter</div>
+          <div class="v">${kr(t.exp)}</div>
+          <div class="s">${expSub(month) || "&nbsp;"}</div>
+        </div>
+        <div class="kpi">
+          <div class="k">Sparkvot</div>
+          <div class="v">${t.inc > 0 ? rate + " %" : "–"}</div>
+          <div class="s">Andel av inkomsten som blir över. ${rateComment(rate, t.inc)}</div>
+        </div>
       </div>
     `;
 
@@ -1023,6 +1077,15 @@
     renderHistory();
     renderAlloc();
     renderYear();
+  }
+
+  function expSub(month) {
+    const by = {};
+    month.expenses.forEach(r => { if (r.amount) by[r.cat] = (by[r.cat] || 0) + perMonth(r); });
+    const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+    if (!top) return "";
+    const c = CATEGORIES.find(c => c.id === top[0]);
+    return `Störst: ${c ? c.name : "Övrigt"} ${kr(top[1])}`;
   }
 
   function rateComment(rate, inc) {
@@ -1337,10 +1400,10 @@
         <span class="bn">${esc(r.name || catById[r.cat].name)}${every(r) > 1 ? `<small>${FREQS.find(f => f.every === every(r)).name.toLowerCase()}</small>` : ""}</span>
         <span class="ba">${kr(r.amount)}</span>
       </label>`).join("")
-      : `<p class="hint">Inga räkningar denna månad. Bocka i "Räkning" på en utgift under Budget så dyker den upp här.</p>`;
+      : `<p class="hint">Inga räkningar denna månad. Klicka på den grå raden under en utgift under Budget och bocka i "Räkning", så dyker den upp här.</p>`;
     document.getElementById("bills").innerHTML += `<div class="bills-foot">
       ${later.length ? `<p><b>Kommer andra månader:</b> ${later.map(r => `${esc(r.name || catById[r.cat].name)} (${dueMonthsText(r)})`).join(", ")}.</p>` : ""}
-      ${variable.length ? `<p><b>Visas inte här (rörliga, loggas som köp nedan):</b> ${variable.map(r => esc(r.name || catById[r.cat].name)).join(", ")}. Vill ni ha med någon? Bocka i "Räkning" på raden under Budget.</p>` : ""}
+      ${variable.length ? `<p><b>Visas inte här (rörliga, loggas som köp nedan):</b> ${variable.map(r => esc(r.name || catById[r.cat].name)).join(", ")}. Vill ni ha med någon? Klicka på den grå raden under utgiften under Budget och bocka i "Räkning".</p>` : ""}
     </div>`;
     document.querySelectorAll("[data-bill]").forEach(cb => cb.addEventListener("change", () => {
       const r = month.expenses.find(x => x.id === cb.dataset.bill);
@@ -1525,6 +1588,12 @@
     return y + " år" + (m ? " och " + m + " mån" : "");
   }
 
+  function goalDateOptions(sel) {
+    const start = realMonthKey(), keys = [];
+    for (let i = 0; i <= 240; i++) keys.push(shiftMonth(start, i));
+    if (sel && !keys.includes(sel)) keys.unshift(sel);
+    return `<option value="">Inget datum</option>` + keys.map(k => `<option value="${k}" ${k === sel ? "selected" : ""}>${MONTHS_SHORT[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}</option>`).join("");
+  }
   function renderGoals() {
     const el = document.getElementById("goals");
     if (!el) return;
@@ -1544,10 +1613,10 @@
           <label>Målbelopp<input class="amount" data-f="target" inputmode="decimal" value="${plainNum(g.target)}" placeholder="0 kr"></label>
           <label>Sparat hittills<input class="amount" data-f="saved" inputmode="decimal" value="${plainNum(goalSaved(g))}" placeholder="0 kr"${linkedAcc(g) ? ` readonly title="Hämtas från kontot ${esc(linkedAcc(g).name)}"` : ""}></label>
           <label>Sparar per månad<input class="amount" data-f="monthly" inputmode="decimal" value="${plainNum(g.monthly)}" placeholder="0 kr"></label>
-          <label>Klart senast (valfritt)<input type="month" data-f="date" value="${esc(g.date)}"></label>
+          <label>Klart senast (valfritt)<select data-f="date">${goalDateOptions(g.date)}</select></label>
         </div>
         ${savingAccounts().length ? `<label class="glink">${icon("bank")}<span>Pengarna ligger på</span>
-          <select data-f="account"><option value="">Inget konto valt</option>${savingAccounts().map(a => `<option value="${a.id}" ${g.account === a.id ? "selected" : ""}>${esc(a.name || accType(a.type).name)}</option>`).join("")}</select></label>` : ""}
+          <select data-f="account"><option value="">Inget konto</option>${savingAccounts().map(a => `<option value="${a.id}" ${g.account === a.id ? "selected" : ""}>${esc(a.name || accType(a.type).name)}</option>`).join("")}</select></label>` : ""}
         ${isMortgageGoal(g) ? `<button type="button" class="calc-link" data-loan>${icon("home")}<span>Vad kostar lånet per månad?</span></button>` : ""}
         <div class="gprogress"><div></div></div>
         <div class="gpct"><span class="gp"></span><span class="gr"></span></div>
@@ -2062,7 +2131,7 @@
       e.target.parentElement.classList.toggle("on", e.target.checked);
     }
     save();
-    if (["freq", "start", "cat"].some(c => e.target.classList.contains(c))) renderRows();
+    if (["freq", "start", "cat", "billcb"].some(c => e.target.classList.contains(c))) renderRows();
     renderSummary(); renderActual();
   });
   // Snygga till beloppet (mellanslag som tusentalsavgränsare) när man lämnar fältet
@@ -2077,6 +2146,14 @@
     if (e.key === "Enter" && e.target.tagName === "INPUT" && !e.target.closest("form")) e.target.blur();
   });
   app.addEventListener("click", e => {
+    const es = e.target.closest(".exp-sum");
+    if (es) {
+      const row = es.closest(".row"), id = row.dataset.id, meta = row.querySelector(".exp-meta");
+      const open = meta.hidden;
+      meta.hidden = !open; es.setAttribute("aria-expanded", open);
+      if (open) openExp.add(id); else openExp.delete(id);
+      return;
+    }
     const gf = findGoal(e.target);
     if (gf && e.target.closest("[data-loan]")) { openLoan(gf.goal); return; }
     if (gf && e.target.closest(".gicon")) {
@@ -2602,6 +2679,12 @@
   // ---------- Hjälp och nyheter ----------
   // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
   const CHANGELOG = [
+    { v: 13, date: "2026-12-20", title: "Snyggare och luftigare", items: [
+      "Högst upp ser ni nu inkomster, utgifter och sparkvot samlat bredvid det gröna kortet.",
+      "Under Budget ligger Vart går pengarna? bredvid utgifterna, så det blir inga tomma ytor.",
+      "Utgifterna visar kategori och hur ofta på en lugn grå rad. Klicka på raden för att ändra.",
+      "Sparmålen har bredare kort och en enkel lista för Klart senast. Allt ser bättre ut på mobil och platta.",
+    ] },
     { v: 12, date: "2026-12-15", title: "Bolånekalkyl", items: [
       "I sparmålet Kontantinsats bolån finns nu knappen Vad kostar lånet per månad?",
       "Skriv in pris, kontantinsats och ränta, så räknar appen ut ränta, ränteavdrag, amortering och hur mycket ni har kvar att spara – även om räntan går upp.",
@@ -2706,7 +2789,7 @@
         </section>
         <section id="help-flikar">
           <h3>Flikarna</h3>
-          <p><b>Budget</b>: planen för månaden. Inkomster, utgifter och hur ofta fakturorna kommer. Bocka i <b>Räkning</b> på det som ska synas i checklistan under Faktiskt.</p>
+          <p><b>Budget</b>: planen för månaden. Inkomster, utgifter och hur ofta fakturorna kommer. Klicka på den grå raden under en utgift för att ändra kategori, hur ofta den kommer och om den är en <b>Räkning</b> som ska synas i checklistan under Faktiskt.</p>
           <p><b>Faktiskt</b>: det som faktiskt händer. Bocka av räkningar när de är betalda, skriv in köp eller läs in kontoutdraget. Under <b>Budget mot verklighet</b> ser ni om ni håller budgeten.</p>
           <p><b>Sparmål</b>: spara till en resa, kontantinsats, buffert eller annat. Ni ser hur långt ni kommit och när ni är framme. Längre ner finns <b>Konton och förmögenhet</b>, där ni skriver in saldot på era konton en gång i månaden och ser hur det växer. Ett sparmål kan kopplas till ett konto, så räknas "Sparat hittills" ut från saldot. Sparar ni till en kontantinsats finns knappen <b>Vad kostar lånet per månad?</b> i sparmålet, med en bolånekalkyl.</p>
           <p><b>Året</b>: en prognos för de kommande 12 månaderna, med vilka månader som blir tunga och hur sparandet växer.</p>
