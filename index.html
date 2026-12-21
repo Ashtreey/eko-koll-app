@@ -6,6 +6,13 @@
 <title>Eko-koll – vår hushållsbudget</title>
 <meta name="theme-color" content="#f3f3f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0d0c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Eko-koll">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;650;700&display=swap">
@@ -318,6 +325,15 @@
   .cl-head span { color: var(--muted); font-size: 13px; }
   .backup-info { width: 100%; text-align: right; font-size: 12px; }
   .backup-banner { background: var(--warn-soft); border-color: var(--warn-line); }
+  .home-banner { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; border-radius: 16px; padding: 16px 18px; margin-bottom: 18px; border: 1px solid var(--warn-line); background: var(--warn-soft); }
+  .home-banner[hidden] { display: none; }
+  .home-banner img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+  .home-banner .hb-body { flex: 1 1 260px; min-width: 0; font-size: 15px; }
+  .home-banner p { margin: 0 0 8px; }
+  .home-banner ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+  .home-banner li { margin: 3px 0; }
+  .home-banner .bb-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .home-banner .btn { font-size: 14px; padding: 8px 14px; }
   .backup-banner[hidden] { display: none; }
   .backup-banner p { margin: 0; flex: 1 1 320px; font-size: 15px; }
   .backup-banner .bb-btns { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -535,6 +551,7 @@
   </header>
 
   <div class="news-banner" id="newsBanner" role="status" hidden></div>
+  <div class="home-banner" id="homeBanner" role="status" hidden></div>
   <div class="backup-banner" id="backupBanner" role="status" hidden></div>
   <div id="app"></div>
 
@@ -744,6 +761,7 @@
     document.getElementById("nameA").value = state.names.a;
     document.getElementById("nameB").value = state.names.b;
     renderBackup();
+    renderHomeBanner();
     renderNews();
 
     const month = state.months[current];
@@ -1475,6 +1493,7 @@
           </p>
           <div class="btn-row"><button class="btn primary" id="startBtn">Kom igång</button></div>
           <p class="hint" style="margin-top:12px">Osäker på hur det fungerar? <button class="linkbtn" onclick="document.getElementById('helpBtn').click()">Läs den korta guiden</button></p>
+          ${isStandalone() ? `<p class="hint" style="margin-top:6px">Har ni redan siffror i webbläsaren? <button class="linkbtn" onclick="document.getElementById('importBtn').click()">Öppna säkerhetskopian</button> så flyttas de hit.</p>` : ""}
         ` : `
           <h2>${capital(monthName(current))} är inte ifylld ännu</h2>
           <p class="hint">De flesta inkomster och utgifter är samma varje månad – kopiera och justera det som skiljer.</p>
@@ -2679,6 +2698,11 @@
   // ---------- Hjälp och nyheter ----------
   // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
   const CHANGELOG = [
+    { v: 14, date: "2026-12-21", title: "Riktig app på hemskärmen", items: [
+      "Lägger ni appen på hemskärmen får den nu en egen ikon, öppnas i helskärm och fungerar utan internet.",
+      "På iPhone och i Safari kan siffrorna raderas om sidan inte öppnas på 7 dagar. Appen visar nu hur ni lägger den på hemskärmen så att det inte händer.",
+      "Appen ber också webbläsaren att spara era siffror permanent, där det går.",
+    ] },
     { v: 13, date: "2026-12-20", title: "Snyggare och luftigare", items: [
       "Högst upp ser ni nu inkomster, utgifter och sparkvot samlat bredvid det gröna kortet.",
       "Under Budget ligger Vart går pengarna? bredvid utgifterna, så det blir inga tomma ytor.",
@@ -2801,7 +2825,7 @@
             <li><b>Faktura var 3:e månad eller en gång om året?</b> Välj hur ofta under utgiften. Appen räknar ut hur mycket ni ska lägga undan per månad.</li>
             <li><b>Läs in kontoutdraget</b> under Faktiskt i stället för att skriva in köp för hand. Ladda ner kontohändelserna från internetbanken (CSV eller Excel). Det är enklast på datorn.</li>
             <li><b>Swish mellan er?</b> Bocka ur raden vid importen och låt "Hoppa alltid över" vara ikryssad, så räknas den aldrig som en utgift.</li>
-            <li><b>Lägg appen på hemskärmen</b> i mobilen. iPhone: dela-knappen i Safari → Lägg till på hemskärmen. Android: de tre prickarna i Chrome → Lägg till på startskärmen.</li>
+            <li><b>Lägg appen på hemskärmen</b> i mobilen. iPhone: dela-knappen i Safari → Lägg till på hemskärmen. Android: de tre prickarna i Chrome → Lägg till på startskärmen. Då får ni en riktig app-ikon, appen fungerar utan internet och på iPhone skyddas siffrorna från att raderas. Appen på hemskärmen har ett eget minne, så flytta över siffrorna med en säkerhetskopia.</li>
             <li><b>Spara en säkerhetskopia</b> ibland med knappen längst ner. Appen påminner er en gång i månaden.</li>
           </ul>
         </section>
@@ -2810,7 +2834,7 @@
           <details><summary>Var sparas mina siffror?</summary><p>Bara i webbläsaren på den telefon eller dator där ni skriver in dem. Ingenting skickas till internet.</p></details>
           <details><summary>Kan någon annan se min ekonomi?</summary><p>Nej. Alla som använder appen har sina egna siffror i sin egen enhet. Det enda undantaget är om ni delar samma telefon eller dator och samma webbläsare.</p></details>
           <details><summary>Jag ska byta telefon eller dator. Hur får jag med mig allt?</summary><p>Tryck <b>Spara säkerhetskopia</b> längst ner. Flytta filen till den nya enheten, till exempel via mejl, AirDrop eller iCloud. Öppna appen där och tryck <b>Öppna säkerhetskopia</b>.</p></details>
-          <details><summary>Mina siffror är borta!</summary><p>Kontrollera att ni använder samma webbläsare som förut och att ni inte surfar i privat läge. Har webbläsarens data rensats kan ni läsa in senaste säkerhetskopian med <b>Öppna säkerhetskopia</b>.</p></details>
+          <details><summary>Mina siffror är borta!</summary><p>Kontrollera att ni använder samma webbläsare som förut och att ni inte surfar i privat läge. Har webbläsarens data rensats kan ni läsa in senaste säkerhetskopian med <b>Öppna säkerhetskopia</b>. På iPhone och i Safari kan siffrorna raderas om sidan inte öppnats på 7 dagar – lägg därför appen på hemskärmen.</p></details>
           <details><summary>Vad betyder sparkvot?</summary><p>Hur stor del av inkomsten som blir över. Tjänar ni 40 000 kr och har 8 000 kr kvar är sparkvoten 20 %.</p></details>
           <details><summary>Varför står en faktura på 2 700 kr som 900 kr/mån?</summary><p>Om den kommer var 3:e månad delar appen upp den på tre månader. Lägger ni undan 900 kr varje månad finns pengarna när fakturan kommer. Under Faktiskt räknas hela beloppet den månad fakturan ska betalas.</p></details>
           <details><summary>Vad är skillnaden mellan Budget och Faktiskt?</summary><p>Budget är planen: vad ni räknar med. Faktiskt är verkligheten: vad ni har betalat och handlat. Jämförelsen visar om ni håller planen.</p></details>
@@ -2839,6 +2863,52 @@
   // ---------- Påminnelse om säkerhetskopia ----------
   const BACKUP_DAYS = 30;
   const DAY = 24 * 60 * 60 * 1000;
+  // ---------- Skydda siffrorna: hemskärm, permanent lagring och offline ----------
+  function isStandalone() {
+    return navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  }
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function isMacSafari() {
+    const ua = navigator.userAgent;
+    return !isIOS() && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua);
+  }
+  // Safari raderar sparad data för webbsidor som inte öppnats på 7 dagar – men inte för appar på hemskärmen/i Dock.
+  function renderHomeBanner() {
+    const el = document.getElementById("homeBanner");
+    const web = location.protocol === "https:" || location.protocol === "http:";
+    const show = web && !isStandalone() && (isIOS() || isMacSafari()) && hasData() && !(state.homeSnooze > Date.now());
+    el.hidden = !show;
+    if (!show) return;
+    const add = isIOS()
+      ? `Tryck på dela-knappen (fyrkanten med pilen) och välj <b>Lägg till på hemskärmen</b>.`
+      : `Välj <b>Arkiv → Lägg till i Dock</b> i menyn högst upp.`;
+    el.innerHTML = `<img src="apple-touch-icon.png" alt="">
+      <div class="hb-body">
+        <p><strong>Lägg appen på ${isIOS() ? "hemskärmen" : "Dock"} så försvinner inte era siffror.</strong> Safari kan radera siffrorna om sidan inte öppnas på 7 dagar. Som app sparas de tryggt.</p>
+        <ol>
+          <li>Spara en säkerhetskopia – appen får ett eget minne, så siffrorna flyttas med den.</li>
+          <li>${add}</li>
+          <li>Öppna appen från ikonen och tryck <b>Öppna säkerhetskopia</b> längst ner.</li>
+        </ol>
+        <div class="bb-btns">
+          <button class="btn primary" id="hbSave">Spara säkerhetskopia</button>
+          <button class="btn ghost" id="hbSnooze">Påminn om två veckor</button>
+        </div>
+      </div>`;
+    document.getElementById("hbSave").onclick = exportBackup;
+    document.getElementById("hbSnooze").onclick = () => { state.homeSnooze = Date.now() + 14 * DAY; save(); renderHomeBanner(); };
+  }
+  function protectStorage() {
+    if (hasData() && navigator.storage && navigator.storage.persist) {
+      navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+    }
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  }
+
   function hasData() {
     return Object.values(state.months).some(m =>
       (m.incomes || []).some(i => i.amount > 0) || (m.expenses || []).some(e => e.amount > 0));
@@ -2909,6 +2979,7 @@
   };
 
   render();
+  protectStorage();
 })();
 </script>
 </body>
