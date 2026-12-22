@@ -72,6 +72,7 @@ Ingen inloggning och ingen installation. Alla siffror sparas bara i din egen web
 - Ren design med enhetliga ikoner i stället för emojis
 - Ångra när man tar bort något eller läser in en säkerhetskopia, i stället för frågerutor
 - Flera öppna fönster håller sig i synk, så inget skrivs över
+- Knapparna har tydliga namn för skärmläsare
 - Hämtar ingenting från internet: även typsnittet finns inbyggt i appen
 - Säkerhetskopia med ett klick, och påminnelse en gång i månaden
 - Inbyggd hjälp-guide med vanliga frågor, och nyheter som visas när appen har uppdaterats
