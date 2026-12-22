@@ -981,7 +981,7 @@
           <option value="both" ${r.who === "both" ? "selected" : ""}>Gemensamt</option>
         </select>
         <input class="amount" inputmode="decimal" value="${plainNum(r.amount)}" placeholder="0 kr">
-        <button class="del" title="Ta bort">×</button>
+        <button class="del" title="Ta bort" aria-label="Ta bort ${esc(r.name || "inkomsten")}">×</button>
       </div>`).join("") || `<p class="hint">Inga inkomster ännu.</p>`;
 
     expEl.innerHTML = month.expenses.map(r => `
@@ -989,7 +989,7 @@
         <div class="exp-main">
           <input class="name" value="${esc(r.name)}" placeholder="T.ex. Gym">
           <input class="amount" inputmode="decimal" value="${plainNum(r.amount)}" placeholder="0 kr">
-          <button class="del" title="Ta bort">×</button>
+          <button class="del" title="Ta bort" aria-label="Ta bort ${esc(r.name || "utgiften")}">×</button>
         </div>
         <button type="button" class="exp-sum" aria-expanded="${openExp.has(r.id)}" title="Ändra kategori, hur ofta och räkning">${expSummary(r)}</button>
         <div class="exp-meta" ${openExp.has(r.id) ? "" : "hidden"}>
@@ -1478,7 +1478,7 @@
         <span class="d">${dd} ${MONTHS_SHORT[mm - 1]}</span>
         <span class="n">${esc(x.name)}<small>${catById[x.cat] ? catById[x.cat].name : ""}</small></span>
         <span class="a">${kr(x.amount)}</span>
-        <button class="del" data-tx="${x.id}" title="Ta bort">×</button>
+        <button class="del" data-tx="${x.id}" title="Ta bort" aria-label="Ta bort köpet ${esc(x.name || "")}">×</button>
       </div>`;
     }).join("") : `<p class="hint">Inga köp inlagda ännu den här månaden.</p>`;
     document.querySelectorAll("[data-tx]").forEach(b => b.addEventListener("click", () => {
@@ -1636,7 +1636,7 @@
         <div class="goal-top">
           <button type="button" class="gicon" title="Byt symbol" aria-label="Byt symbol">${icon(goalIcon(g))}</button>
           <input class="gname" data-f="name" value="${esc(g.name)}" placeholder="Vad sparar ni till?">
-          <button class="del gdel" title="Ta bort sparmålet">×</button>
+          <button class="del gdel" title="Ta bort sparmålet" aria-label="Ta bort sparmålet ${esc(g.name || "")}">×</button>
         </div>
         <div class="gfields">
           <label>Målbelopp<input class="amount" data-f="target" inputmode="decimal" value="${plainNum(g.target)}" placeholder="0 kr"></label>
@@ -1734,7 +1734,7 @@
           <input class="amount" data-acc-f="bal" inputmode="decimal" value="${own ? plainNum(a.balances[current]) : ""}" placeholder="${carried ? plainNum(last.v) : (t.debt ? "Kvar att betala" : "Saldo")}" aria-label="Saldo ${monthName(current)}">
           <small>${carried ? `från ${monthName(last.k, true)}` : t.debt ? "kvar att betala" : ""}</small>
         </div>
-        <button class="del accdel" title="Ta bort kontot">×</button>
+        <button class="del accdel" title="Ta bort kontot" aria-label="Ta bort kontot ${esc(a.name || "")}">×</button>
       </div>`;
     }).join("");
     renderAccSummary();
@@ -2677,7 +2677,7 @@
     const old = document.getElementById("undoToast");
     if (old) old.remove();
   }
-  function offerUndo(msg, snap) {
+  function offerUndo(msg, snap, ms = 7000) {
     closeUndo();
     document.querySelectorAll(".toast").forEach(t => t.remove());
     const t = document.createElement("div");
@@ -2691,10 +2691,27 @@
       toast("Ångrat");
     };
     document.body.appendChild(t);
-    undoTimer = setTimeout(closeUndo, 7000);
+    undoTimer = setTimeout(closeUndo, ms);
   }
   // Börjar man ändra något annat stängs Ångra-rutan, så att inget annat skrivs över.
   document.addEventListener("input", e => { if (!e.target.closest("#undoToast")) closeUndo(); });
+
+  // ---------- Flera fönster ----------
+  // Är appen öppen i två flikar/fönster hämtar det ena genast det andra fönstrets ändringar,
+  // så att ingen av dem skriver över den andra.
+  window.addEventListener("storage", e => {
+    if (e.key !== STORAGE_KEY || !e.newValue) return;
+    try {
+      const s = JSON.parse(e.newValue);
+      if (!s || !s.months) return;
+      s.goals = s.goals || []; s.accounts = s.accounts || [];
+      state = s;
+      closeUndo();
+      if (!loanModal().hidden) closeLoan();
+      render();
+      toast("Uppdaterat med ändringar från ett annat fönster");
+    } catch (err) { /* ignorera */ }
+  });
 
   function toast(msg) {
     document.querySelectorAll(".toast:not(.undo)").forEach(t => t.remove());
@@ -2738,6 +2755,11 @@
   // ---------- Hjälp och nyheter ----------
   // Lägg till en ny rad ÖVERST när appen uppdateras (högre nummer = nyare).
   const CHANGELOG = [
+    { v: 16, date: "2026-12-22", title: "Tryggare i vardagen", items: [
+      "Har ni appen öppen i två flikar eller fönster hämtar de nu varandras ändringar direkt, så inget skrivs över.",
+      "Läser ni in fel säkerhetskopia kan ni trycka Ångra och få tillbaka det ni hade.",
+      "Ta bort-knapparna har tydliga namn för skärmläsare.",
+    ] },
     { v: 15, date: "2026-12-21", title: "Ångra och mer privat", items: [
       "Tar ni bort något försvinner det direkt, och en ruta längst ner låter er trycka Ångra i några sekunder.",
       "Typsnittet finns nu inbyggt i appen. Inget hämtas längre från internet när ni öppnar den.",
@@ -3008,13 +3030,15 @@
       try {
         const data = JSON.parse(reader.result);
         if (!data || !data.months) throw new Error();
-        if (!confirm("Detta ersätter det som finns i programmet nu med innehållet i filen. Fortsätta?")) return;
+        const snap = snapshot();
         state = data;
         state.names = state.names || { a: "Person 1", b: "Person 2" };
         state.goals = state.goals || [];
+        state.accounts = state.accounts || [];
         if (!state.lastBackup && file.lastModified) state.lastBackup = file.lastModified;
         delete state.backupSnooze;
         save(); render();
+        offerUndo("Säkerhetskopian är inläst", snap, 15000);
       } catch (err) {
         alert("Filen kunde inte läsas. Är det en säkerhetskopia från Eko-koll?");
       }
